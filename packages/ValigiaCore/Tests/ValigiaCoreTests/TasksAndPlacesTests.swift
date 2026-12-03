@@ -62,6 +62,13 @@ final class DepartureTaskTests: XCTestCase {
         trip.addAlwaysTasks([DepartureTask(title: "check-in online"), DepartureTask(title: "Nuova TEST")])
         XCTAssertEqual(trip.tasks.filter { $0.title == "Nuova TEST" }.count, 1)
         XCTAssertEqual(trip.tasks.count, data.alwaysTasks.count + 1, "same title (case/accents) not added twice")
+        // Editing by reference.
+        data.editTasks(at: .always) { $0.append(DepartureTask(title: "Sempre TEST")) }
+        XCTAssertEqual(data.tasks(at: .always)?.last?.title, "Sempre TEST")
+        XCTAssertTrue(data.editTasks(at: .trip(id)) { $0.removeAll() })
+        XCTAssertEqual(data.tasks(at: .trip(id))?.count, 0)
+        XCTAssertFalse(data.editTasks(at: .trip(UUID())) { $0.removeAll() })
+        data.editTasks(at: .trip(id)) { $0 = trip.tasks }
         // Without tasks.
         let id2 = data.createTrip(TripDraft(name: "V2", includeAlwaysTasks: false))
         XCTAssertTrue(data.trip(id2)!.tasks.isEmpty)

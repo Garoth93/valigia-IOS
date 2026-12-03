@@ -174,6 +174,11 @@ struct NextTripWidgetView: View {
                             CapsuleBar(fraction: bag.fraction, color: tones.accent, track: m3.onPrimaryContainer.opacity(0.12), height: 6)
                         }
                     }
+                    if let todo = t.tasksLeft, todo > 0 {
+                        Label(todo == 1 ? "1 cosa da fare" : "\(todo) cose da fare", systemImage: "checklist")
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(m3.onPrimaryContainer)
+                    }
                     if !t.missingNames.isEmpty {
                         Text("Manca: " + t.missingNames.prefix(3).joined(separator: ", "))
                             .font(.system(size: 11, design: .rounded))

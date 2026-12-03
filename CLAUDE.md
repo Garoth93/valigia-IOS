@@ -77,7 +77,14 @@ Modello (`Models.swift`, decodifica tollerante: campi mancanti = default):
   id nuovi, `rounds`, `activeRoundID`), `CheckRound` (nome, tipo,
   `PackDirection` pack/unpack, `marks` = `ItemMark` per foglia con stato
   packed/notFound/leftBehind + luogo).
-- `ValigiaData`: viaggi, template, `alwaysItems`, impostazioni.
+- `ValigiaData`: viaggi, template, `alwaysItems`, `alwaysTasks`, impostazioni.
+- `DepartureTask` (`DepartureTasks.swift`): cosa fare prima di partire
+  (titolo, nota, `TaskReminder` `.before(minutes:)` o `.dayAt(daysBefore:hour:minute:)`,
+  `doneAt`). `Trip.tasks`, `Trip.departureAt` (ora facoltativa;
+  `departureMoment` = ora o giorno di partenza alle 9:00), `TaskListRef`
+  (viaggio / sempre da fare), `ReminderPlanner.taskPlans`. Gli esempi
+  (`SampleContent.alwaysTasks`) si installano una volta anche sui dati vecchi
+  (`taskSamplesInstalled`).
 
 Regole (tutte testate):
 
@@ -136,6 +143,9 @@ App:
   coperchio con cerniera, pacchi che entrano/escono, rotazione col dito,
   rispetta Riduci movimento) solo nell'intestazione di `LuggageView` dei
   viaggi (`allowsLarge`). L'illustrata SwiftUI è ancora "in arrivo".
+- Notifiche (`Notifier.reschedule`): `valigia.trip.<id>` (sera prima, max 14)
+  e `valigia.task.<id>` (attività, max 48): iOS ne tiene 64.
+- `TasksView` (viaggio e "Sempre da fare"), `TaskEditorView`, `TripTasksCard`.
 - Widget `NextTripWidget` (small/medium + blocco), tocco →
   `valigia://trip/<uuid>`. App Group `group.com.garoth93.valigia`.
 

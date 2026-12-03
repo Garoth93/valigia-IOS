@@ -271,3 +271,28 @@ public enum TravelMap {
                        continents: conts.count)
     }
 }
+
+/// A list of tasks: the ones of a trip, or the "always to do" list.
+public enum TaskListRef: Hashable, Sendable {
+    case trip(UUID)
+    case always
+}
+
+public extension ValigiaData {
+    func tasks(at ref: TaskListRef) -> [DepartureTask]? {
+        switch ref {
+        case .trip(let id): return trip(id)?.tasks
+        case .always: return alwaysTasks
+        }
+    }
+
+    @discardableResult
+    mutating func editTasks(at ref: TaskListRef, _ change: (inout [DepartureTask]) -> Void) -> Bool {
+        switch ref {
+        case .trip(let id): return editTrip(id) { change(&$0.tasks) }
+        case .always:
+            change(&alwaysTasks)
+            return true
+        }
+    }
+}

@@ -58,7 +58,14 @@ della serie: Ritorni, LTIDI, Home Alarm…).
 - **Controllo rapido**: spunte grandi, feedback tattile, solo mancanti.
 - **Da comprare**: voci non ancora possedute da viaggi, template e "sempre
   presenti", in un'unica lista da spuntare o condividere.
-- **Notifica** la sera prima della partenza (orario a scelta) con quanto manca.
+- **Prima di partire**: cose da fare, non da mettere in valigia (check-in
+  online, chiudere il gas, staccare le prese, piante…), ognuna con il suo
+  promemoria legato alla partenza ("24 h prima", "la sera prima alle 20",
+  "la mattina della partenza", "2 h prima" o personalizzato). Ora di partenza
+  facoltativa nel viaggio. Lista **Sempre da fare** (in Template) copiata in
+  ogni nuovo viaggio.
+- **Notifica** la sera prima della partenza (orario a scelta) con quanto manca
+  da preparare e quante cose restano da fare.
 - **Widget** Home e schermata di blocco con l'avanzamento del prossimo viaggio.
 - **Condivisione** come testo (con spunte, solo mancanti o lista semplice),
   con i titoli degli allegati (📎).

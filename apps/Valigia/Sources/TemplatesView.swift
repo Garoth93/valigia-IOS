@@ -27,6 +27,25 @@ struct TemplatesView: View {
                 }
                 .buttonStyle(PressableStyle())
 
+                NavigationLink {
+                    TasksView(ref: .always)
+                } label: {
+                    HStack(spacing: 14) {
+                        IconBadge(icon: "checklist", tones: m3.tertiaryTones, size: 52, cookie: true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Sempre da fare").font(.m3TitleMedium).foregroundStyle(m3.onSurface)
+                            Text(model.data.alwaysTasks.isEmpty ? "Attività copiate in ogni nuovo viaggio" : model.data.alwaysTasks.map(\.title).joined(separator: ", "))
+                                .font(.m3BodySmall).foregroundStyle(m3.onSurfaceVariant).lineLimit(2)
+                        }
+                        Spacer()
+                        Text("\(model.data.alwaysTasks.count)")
+                            .font(.m3TitleMedium).foregroundStyle(m3.onTertiaryContainer)
+                    }
+                    .padding(16)
+                    .background(m3.tertiaryContainer.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                }
+                .buttonStyle(PressableStyle())
+
                 SectionTitle("I tuoi template", trailing: "\(model.data.templates.count)")
                 if model.data.templates.isEmpty {
                     EmptyStateView(icon: "square.stack.3d.up", title: "Nessun template",

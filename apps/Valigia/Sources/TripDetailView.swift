@@ -95,6 +95,13 @@ struct TripDetailView: View {
                 }
 
                 NavigationLink {
+                    TasksView(ref: .trip(trip.id))
+                } label: {
+                    TripTasksCard(trip: trip)
+                }
+                .buttonStyle(PressableStyle())
+
+                NavigationLink {
                     TripDocumentsView(tripID: trip.id)
                 } label: {
                     TripDocumentsCard(trip: trip)
