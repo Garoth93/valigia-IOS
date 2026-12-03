@@ -35,6 +35,10 @@ struct TripDetailView: View {
         let p = fill.progress
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if let place = trip.place {
+                    TripPlaceCard(place: place)
+                }
+
                 // Header
                 VStack(alignment: .leading, spacing: 4) {
                     if !trip.subtitle(now: now).isEmpty {
@@ -93,6 +97,13 @@ struct TripDetailView: View {
                         }
                     }
                 }
+
+                NavigationLink {
+                    TasksView(ref: .trip(trip.id))
+                } label: {
+                    TripTasksCard(trip: trip)
+                }
+                .buttonStyle(PressableStyle())
 
                 NavigationLink {
                     TripDocumentsView(tripID: trip.id)

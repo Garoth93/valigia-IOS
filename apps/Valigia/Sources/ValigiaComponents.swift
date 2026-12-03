@@ -259,7 +259,11 @@ extension Trip {
     /// "12–14 dic 2026 · tra 3 giorni"
     func subtitle(now: Date) -> String {
         var parts: [String] = []
-        if !destination.isEmpty { parts.append(destination) }
+        if !destination.isEmpty {
+            parts.append(place.map { "\($0.flag) \(destination)" } ?? destination)
+        } else if let place {
+            parts.append(place.label)
+        }
         if let d = dateLabel { parts.append(d) }
         switch phase(now: now) {
         case .upcoming(let days): parts.append(days == 1 ? "domani" : "tra \(days) giorni")

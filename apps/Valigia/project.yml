@@ -64,6 +64,7 @@ targets:
       - sdk: VisionKit.framework
       - sdk: LocalAuthentication.framework
       - sdk: BackgroundTasks.framework
+      - sdk: MapKit.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.garoth93.valigia

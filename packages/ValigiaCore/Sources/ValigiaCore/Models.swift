@@ -425,6 +425,12 @@ public struct Trip: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var templateIDs: [UUID]
     /// Documents of the trip itself (tickets, bookings, insurance…).
     public var attachments: [Attachment]
+    /// Where it goes (optional, from Apple Maps): for the travel globe.
+    public var place: TripPlace?
+    /// Exact departure time (optional): reminders "N hours before" use it.
+    public var departureAt: Date?
+    /// Things to do before leaving (not to pack).
+    public var tasks: [DepartureTask]
 
     public init(
         id: UUID = UUID(),
@@ -439,7 +445,10 @@ public struct Trip: Codable, Equatable, Hashable, Identifiable, Sendable {
         createdAt: Date = Date(),
         isArchived: Bool = false,
         templateIDs: [UUID] = [],
-        attachments: [Attachment] = []
+        attachments: [Attachment] = [],
+        place: TripPlace? = nil,
+        departureAt: Date? = nil,
+        tasks: [DepartureTask] = []
     ) {
         self.id = id
         self.name = name
@@ -455,10 +464,13 @@ public struct Trip: Codable, Equatable, Hashable, Identifiable, Sendable {
         self.isArchived = isArchived
         self.templateIDs = templateIDs
         self.attachments = attachments
+        self.place = place
+        self.departureAt = departureAt
+        self.tasks = tasks
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, destination, startDate, endDate, note, luggage, rounds, activeRoundID, createdAt, isArchived, templateIDs, attachments
+        case id, name, destination, startDate, endDate, note, luggage, rounds, activeRoundID, createdAt, isArchived, templateIDs, attachments, place, departureAt, tasks
     }
 
     public init(from decoder: Decoder) throws {
@@ -476,6 +488,9 @@ public struct Trip: Codable, Equatable, Hashable, Identifiable, Sendable {
         isArchived = try c.decodeIfPresent(Bool.self, forKey: .isArchived) ?? false
         templateIDs = try c.decodeIfPresent([UUID].self, forKey: .templateIDs) ?? []
         attachments = try c.decodeIfPresent([Attachment].self, forKey: .attachments) ?? []
+        place = try? c.decodeIfPresent(TripPlace.self, forKey: .place)
+        departureAt = try c.decodeIfPresent(Date.self, forKey: .departureAt)
+        tasks = try c.decodeIfPresent([DepartureTask].self, forKey: .tasks) ?? []
     }
 
     /// Round currently being checked (falls back to the first).
@@ -601,18 +616,24 @@ public struct ValigiaData: Codable, Equatable, Sendable {
     public var settings: ValigiaSettings
     /// Example templates were installed once (never reinstalled automatically).
     public var samplesInstalled: Bool
+    /// "Always to do" tasks: copied into every new trip.
+    public var alwaysTasks: [DepartureTask]
+    /// Example tasks were installed once (also for data created before tasks existed).
+    public var taskSamplesInstalled: Bool
 
-    public init(version: Int = ValigiaData.currentVersion, trips: [Trip] = [], templates: [PackTemplate] = [], alwaysItems: [Item] = [], settings: ValigiaSettings = ValigiaSettings(), samplesInstalled: Bool = false) {
+    public init(version: Int = ValigiaData.currentVersion, trips: [Trip] = [], templates: [PackTemplate] = [], alwaysItems: [Item] = [], settings: ValigiaSettings = ValigiaSettings(), samplesInstalled: Bool = false, alwaysTasks: [DepartureTask] = [], taskSamplesInstalled: Bool = false) {
         self.version = version
         self.trips = trips
         self.templates = templates
         self.alwaysItems = alwaysItems
         self.settings = settings
         self.samplesInstalled = samplesInstalled
+        self.alwaysTasks = alwaysTasks
+        self.taskSamplesInstalled = taskSamplesInstalled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case version, trips, templates, alwaysItems, settings, samplesInstalled
+        case version, trips, templates, alwaysItems, settings, samplesInstalled, alwaysTasks, taskSamplesInstalled
     }
 
     public init(from decoder: Decoder) throws {
@@ -623,6 +644,8 @@ public struct ValigiaData: Codable, Equatable, Sendable {
         alwaysItems = try c.decodeIfPresent([Item].self, forKey: .alwaysItems) ?? []
         settings = try c.decodeIfPresent(ValigiaSettings.self, forKey: .settings) ?? ValigiaSettings()
         samplesInstalled = try c.decodeIfPresent(Bool.self, forKey: .samplesInstalled) ?? false
+        alwaysTasks = try c.decodeIfPresent([DepartureTask].self, forKey: .alwaysTasks) ?? []
+        taskSamplesInstalled = try c.decodeIfPresent(Bool.self, forKey: .taskSamplesInstalled) ?? false
     }
 
     public func trip(_ id: UUID) -> Trip? { trips.first { $0.id == id } }

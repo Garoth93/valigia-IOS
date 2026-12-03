@@ -23,8 +23,15 @@ public struct TripDraft: Equatable, Sendable {
     public var templateIDs: [UUID]
     /// Copy the "always" items into the first bag.
     public var includeAlwaysItems: Bool
+    public var place: TripPlace?
+    public var departureAt: Date?
+    /// Copy the "always to do" tasks.
+    public var includeAlwaysTasks: Bool
 
-    public init(name: String, destination: String = "", startDate: Date? = nil, endDate: Date? = nil, note: String = "", templateIDs: [UUID] = [], includeAlwaysItems: Bool = true) {
+    public init(name: String, destination: String = "", startDate: Date? = nil, endDate: Date? = nil, note: String = "", templateIDs: [UUID] = [], includeAlwaysItems: Bool = true, place: TripPlace? = nil, departureAt: Date? = nil, includeAlwaysTasks: Bool = true) {
+        self.place = place
+        self.departureAt = departureAt
+        self.includeAlwaysTasks = includeAlwaysTasks
         self.name = name
         self.destination = destination
         self.startDate = startDate
@@ -130,8 +137,11 @@ public extension ValigiaData {
             note: draft.note,
             luggage: bags,
             createdAt: now,
-            templateIDs: draft.templateIDs
+            templateIDs: draft.templateIDs,
+            place: draft.place,
+            departureAt: draft.departureAt
         )
+        if draft.includeAlwaysTasks { trip.addAlwaysTasks(alwaysTasks) }
         if draft.includeAlwaysItems, !alwaysItems.isEmpty {
             if trip.luggage.isEmpty {
                 trip.luggage.append(Luggage(name: "Valigia", kind: .suitcase))
@@ -177,7 +187,9 @@ public extension ValigiaData {
             note: t.note,
             luggage: t.luggage.map { $0.copyWithNewIDs() },
             createdAt: now,
-            templateIDs: t.templateIDs
+            templateIDs: t.templateIDs,
+            place: t.place,
+            tasks: t.tasks.map { $0.freshCopy() }
         )
         trips.append(copy)
         return copy.id
@@ -227,6 +239,10 @@ public extension ValigiaData {
 
     /// Installs the example templates and "always" items once.
     mutating func installSamplesIfNeeded(now: Date = Date()) {
+        if !taskSamplesInstalled {
+            taskSamplesInstalled = true
+            if alwaysTasks.isEmpty { alwaysTasks = SampleContent.alwaysTasks() }
+        }
         guard !samplesInstalled else { return }
         samplesInstalled = true
         templates += SampleContent.templates(now: now)

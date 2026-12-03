@@ -10,6 +10,13 @@ struct StatsView: View {
         let s = PackingStats(data: model.data, now: Date())
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                NavigationLink {
+                    TravelGlobeView()
+                } label: {
+                    TravelGlobeCard()
+                }
+                .buttonStyle(PressableStyle())
+
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     StatTile(value: "\(s.tripsDone)", label: s.tripsDone == 1 ? "viaggio fatto" : "viaggi fatti", icon: "airplane", tones: m3.primaryTones)
                     StatTile(value: "\(s.daysAway)", label: s.daysAway == 1 ? "giorno in viaggio" : "giorni in viaggio", icon: "calendar", tones: m3.tertiaryTones)

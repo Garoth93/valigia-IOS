@@ -27,24 +27,35 @@ enum Notifier {
         }
     }
 
-    static func reschedule(_ plans: [ReminderPlan]) async {
+    static let taskPrefix = "valigia.task."
+
+    /// Replaces every pending notification of the app: the evening reminders
+    /// of the trips and the "before leaving" task reminders (iOS keeps 64 at most).
+    static func reschedule(_ plans: [ReminderPlan], tasks: [TaskReminderPlan]) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
-        let old = pending.map(\.identifier).filter { $0.hasPrefix(prefix) }
+        let old = pending.map(\.identifier).filter { $0.hasPrefix(prefix) || $0.hasPrefix(taskPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
-        guard !plans.isEmpty else { return }
+        guard !plans.isEmpty || !tasks.isEmpty else { return }
         let status = await authorizationStatus()
         guard status == .authorized || status == .provisional || status == .ephemeral else { return }
-        for plan in plans.prefix(20) {
-            let content = UNMutableNotificationContent()
-            content.title = plan.title
-            content.body = plan.body
-            content.sound = .default
-            content.userInfo = ["tripID": plan.tripID.uuidString]
-            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: prefix + plan.tripID.uuidString, content: content, trigger: trigger))
+        for plan in plans.prefix(14) {
+            await add(id: prefix + plan.tripID.uuidString, title: plan.title, body: plan.body, tripID: plan.tripID, at: plan.fireDate)
         }
+        for plan in tasks.prefix(48) {
+            await add(id: taskPrefix + plan.taskID.uuidString, title: plan.title, body: plan.body, tripID: plan.tripID, at: plan.fireDate)
+        }
+    }
+
+    private static func add(id: String, title: String, body: String, tripID: UUID, at date: Date) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["tripID": tripID.uuidString]
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 }
 

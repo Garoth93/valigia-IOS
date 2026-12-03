@@ -190,7 +190,8 @@ final class AppModel {
             if SharedStore.saveSnapshot(snap) {
                 WidgetCenter.shared.reloadAllTimelines()
             }
-            await Notifier.reschedule(ReminderPlanner.plans(for: self.data, now: Date()))
+            await Notifier.reschedule(ReminderPlanner.plans(for: self.data, now: Date()),
+                                      tasks: ReminderPlanner.taskPlans(for: self.data, now: Date()))
         }
     }
 
@@ -220,6 +221,10 @@ final class AppModel {
 
     func editItems(_ ref: ListRef, _ change: (inout [Item]) -> Void) {
         update { $0.editItems(at: ref, change) }
+    }
+
+    func editTasks(_ ref: TaskListRef, _ change: (inout [DepartureTask]) -> Void) {
+        update { $0.editTasks(at: ref, change) }
     }
 
     func editLuggage(_ ref: ListRef, _ change: (inout Luggage) -> Void) {

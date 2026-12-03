@@ -21,6 +21,11 @@ struct TripEditorView: View {
     @State private var end = Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400 * 9))
     @State private var selected: [UUID] = []
     @State private var includeAlways = true
+    @State private var includeTasks = true
+    @State private var place: TripPlace?
+    @State private var showPlaceSearch = false
+    @State private var hasTime = false
+    @State private var departureTime = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var loaded = false
 
     var body: some View {
@@ -30,6 +35,19 @@ struct TripEditorView: View {
                     TextField("Nome del viaggio", text: $name)
                         .font(.m3TitleMedium)
                     TextField("Destinazione", text: $destination)
+                    HStack {
+                        Button { showPlaceSearch = true } label: {
+                            Label(place?.label ?? "Luogo sulla mappa (facoltativo)", systemImage: place == nil ? "mappin.and.ellipse" : "mappin.circle.fill")
+                                .foregroundStyle(place == nil ? m3.primary : m3.onSurface)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.borderless)
+                        if place != nil {
+                            Button { place = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(m3.onSurfaceVariant) }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Togli il luogo")
+                        }
+                    }
                 } header: { ListHeader(title: "Viaggio") }
                 .listRowBackground(m3.surfaceContainerLow)
 
@@ -37,6 +55,10 @@ struct TripEditorView: View {
                     Toggle("Date", isOn: $hasDates.animation())
                     if hasDates {
                         DatePicker("Partenza", selection: $start, displayedComponents: .date)
+                        Toggle("Ora di partenza", isOn: $hasTime.animation())
+                        if hasTime {
+                            DatePicker("Ora", selection: $departureTime, displayedComponents: .hourAndMinute)
+                        }
                         DatePicker("Ritorno", selection: $end, in: start..., displayedComponents: .date)
                     }
                 } header: { ListHeader(title: "Quando") } footer: {
@@ -72,6 +94,14 @@ struct TripEditorView: View {
                             }
                         }
                         .disabled(model.data.alwaysItems.isEmpty)
+                        Toggle(isOn: $includeTasks) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Aggiungi le attività «sempre da fare»")
+                                Text(model.data.alwaysTasks.isEmpty ? "La lista è vuota (Template › Sempre da fare)" : model.data.alwaysTasks.map(\.title).prefix(4).joined(separator: ", "))
+                                    .font(.m3BodySmall).foregroundStyle(m3.onSurfaceVariant).lineLimit(1)
+                            }
+                        }
+                        .disabled(model.data.alwaysTasks.isEmpty)
                     }
                     .listRowBackground(m3.surfaceContainerLow)
                 }
@@ -96,6 +126,12 @@ struct TripEditorView: View {
                 }
             }
             .onAppear(perform: load)
+            .sheet(isPresented: $showPlaceSearch) {
+                PlaceSearchView { picked in
+                    place = picked
+                    if destination.trimmingCharacters(in: .whitespaces).isEmpty { destination = picked.name }
+                }
+            }
             .onChange(of: start) { _, newValue in
                 if end < newValue { end = newValue }
             }
@@ -135,6 +171,7 @@ struct TripEditorView: View {
         guard !loaded else { return }
         loaded = true
         includeAlways = !model.data.alwaysItems.isEmpty
+        includeTasks = !model.data.alwaysTasks.isEmpty
         if case .edit(let id) = mode, let t = model.data.trip(id) {
             name = t.name
             destination = t.destination
@@ -142,6 +179,11 @@ struct TripEditorView: View {
             hasDates = t.startDate != nil
             if let s = t.startDate { start = s }
             end = t.endDate ?? t.startDate ?? end
+            place = t.place
+            if let d = t.departureAt {
+                hasTime = true
+                departureTime = d
+            }
         }
     }
 
@@ -149,11 +191,13 @@ struct TripEditorView: View {
         let cal = Calendar.current
         let s = hasDates ? cal.startOfDay(for: start) : nil
         let e = hasDates ? cal.startOfDay(for: max(end, start)) : nil
+        let tc = cal.dateComponents([.hour, .minute], from: departureTime)
+        let dep: Date? = (hasDates && hasTime) ? s.flatMap { cal.date(bySettingHour: tc.hour ?? 9, minute: tc.minute ?? 0, second: 0, of: $0) } : nil
         switch mode {
         case .new:
             var newID: UUID?
             model.update { d in
-                newID = d.createTrip(TripDraft(name: name, destination: destination, startDate: s, endDate: e, note: note, templateIDs: selected, includeAlwaysItems: includeAlways))
+                newID = d.createTrip(TripDraft(name: name, destination: destination, startDate: s, endDate: e, note: note, templateIDs: selected, includeAlwaysItems: includeAlways, place: place, departureAt: dep, includeAlwaysTasks: includeTasks))
             }
             if hasDates, model.data.settings.reminderEnabled {
                 Task { await Notifier.requestAuthorization() }
@@ -172,6 +216,8 @@ struct TripEditorView: View {
                 t.note = note
                 t.startDate = s
                 t.endDate = e
+                t.departureAt = dep
+                t.place = place
             }
             dismiss()
         }

@@ -34,6 +34,16 @@ public enum TextExport {
             let p = trip.progress(round: round.id)
             lines.append("Giro: \(round.name) — \(p.packed)/\(p.total)")
         }
+        let openTasks = trip.tasks.filter { !(options.onlyMissing && $0.isDone) }
+        if !openTasks.isEmpty {
+            lines.append("")
+            lines.append("▸ Prima di partire")
+            for t in openTasks {
+                var l = (options.withChecks ? (t.isDone ? "☑ " : "☐ ") : "• ") + t.title
+                if options.withNotes, !t.note.isEmpty { l += " — \(t.note)" }
+                lines.append(l)
+            }
+        }
         for bag in trip.luggage {
             lines.append("")
             lines.append(contentsOf: luggageLines(bag, round: options.withChecks ? round : nil, options: options))
@@ -134,7 +144,9 @@ public enum ReminderPlanner {
             let verb = summary.missing.count == 1 ? "Manca" : "Mancano"
             body = "\(verb) \(ItalianFormat.items(summary.missing.count)) da preparare: \(list)."
         }
-        return ReminderPlan(tripID: trip.id, fireDate: fireDate, title: title, body: body)
+        let todo = trip.tasks.filter { !$0.isDone }.count
+        let fullBody = todo == 0 ? body : body + " " + (todo == 1 ? "E 1 cosa da fare prima di partire." : "E \(todo) cose da fare prima di partire.")
+        return ReminderPlan(tripID: trip.id, fireDate: fireDate, title: title, body: fullBody)
     }
 }
 
@@ -167,6 +179,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         public let total: Int
         public let missingNames: [String]
         public let bags: [Bag]
+        /// "Before leaving" tasks not done yet (nil in old snapshots).
+        public var tasksLeft: Int?
 
         public var fraction: Double { total == 0 ? 0 : Double(packed) / Double(total) }
     }
@@ -199,6 +213,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
                 Bag(id: $0.luggageID, name: $0.name, symbol: $0.kind.symbol, colorHex: $0.colorHex, packed: $0.progress.packed, total: $0.progress.total, weightGrams: $0.weightGrams, maxWeightGrams: $0.maxWeightGrams)
             }
         )
+        trip?.tasksLeft = t.tasks.filter { !$0.isDone }.count
     }
 
     public static let placeholder = WidgetSnapshot(
