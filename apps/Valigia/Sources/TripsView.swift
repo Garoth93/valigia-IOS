@@ -77,6 +77,19 @@ struct TripsView: View {
         .navigationDestination(for: ListRef.self) { ref in
             LuggageView(ref: ref)
         }
+        .navigationDestination(for: TripsRoute.self) { route in
+            switch route {
+            case .globe: TravelGlobeView()
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: TripsRoute.globe) {
+                    Image(systemName: "globe.europe.africa.fill")
+                }
+                .accessibilityLabel("I miei viaggi nel mondo")
+            }
+        }
         .confirmationDialog("Eliminare il viaggio?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), titleVisibility: .visible) {
             Button("Elimina \(toDelete?.name ?? "")", role: .destructive) {
                 if let t = toDelete { model.update { $0.deleteTrip(t.id) } }

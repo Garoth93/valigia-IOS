@@ -69,6 +69,14 @@ della serie: Ritorni, LTIDI, Home Alarm…).
 - **Widget** Home e schermata di blocco con l'avanzamento del prossimo viaggio.
 - **Condivisione** come testo (con spunte, solo mancanti o lista semplice),
   con i titoli degli allegati (📎).
+- **Luogo del viaggio** (facoltativo): cercato con Apple Mappe, con mappa
+  nella pagina del viaggio e bandiera nell'elenco.
+- **I miei viaggi nel mondo**: mappamondo MapKit satellitare (lo stesso del
+  Ricettario) che ruota da solo, con una bolla per paese (bandiera e numero
+  di viaggi, colorata se ci sei già stato); avvicinandosi le bolle diventano
+  i singoli luoghi. Tocco: vola sul paese e mostra i viaggi. In alto paesi,
+  viaggi, giorni via e continenti. Da Viaggi (icona del globo) e da
+  Statistiche.
 - **Statistiche**: viaggi fatti, giorni in viaggio, voci dimenticate più
   spesso, peso medio per tipo di contenitore, template più usati.
 - **Backup/ripristino .zip** (dati + cartella degli allegati, con o senza

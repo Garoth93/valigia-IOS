@@ -85,6 +85,11 @@ Modello (`Models.swift`, decodifica tollerante: campi mancanti = default):
   (viaggio / sempre da fare), `ReminderPlanner.taskPlans`. Gli esempi
   (`SampleContent.alwaysTasks`) si installano una volta anche sui dati vecchi
   (`taskSamplesInstalled`).
+- `TripPlace` (nome, dettaglio, `countryCode` ISO, lat/lon) in `Trip.place`;
+  `Geo.swift` = tabella dei paesi del Ricettario (nome italiano, centro,
+  continente, bandiera); `TravelMap.countries/places/summary` per il
+  mappamondo (stesso luogo = coordinate uguali a ~1 km; "fatto" = viaggio
+  passato).
 
 Regole (tutte testate):
 
@@ -146,6 +151,13 @@ App:
 - Notifiche (`Notifier.reschedule`): `valigia.trip.<id>` (sera prima, max 14)
   e `valigia.task.<id>` (attività, max 48): iOS ne tiene 64.
 - `TasksView` (viaggio e "Sempre da fare"), `TaskEditorView`, `TripTasksCard`.
+- Luogo: `PlaceSearchView` (`MKLocalSearchCompleter` + `MKLocalSearch`, nessun
+  permesso di posizione), `TripPlaceCard` (mappa piccola nel viaggio).
+- `TravelGlobeView` (route `TripsRoute.globe` nella scheda Viaggi, anche da
+  Statistiche): come `GlobeView` di Ricette-IOS, `Map` con
+  `.imagery(elevation: .realistic)`, rotazione lenta (ferma con Riduci
+  movimento), bolle `glassEffect`, paesi da lontano e luoghi sotto 3.500 km,
+  foglio con i viaggi; aprire un viaggio = `tripsPath.append(id)`.
 - Widget `NextTripWidget` (small/medium + blocco), tocco →
   `valigia://trip/<uuid>`. App Group `group.com.garoth93.valigia`.
 
