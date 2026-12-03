@@ -16,12 +16,14 @@ name: testflight
 # Build number = run number of this workflow (always increasing).
 # TestFlight builds expire after 90 days: a scheduled rebuild runs every
 # ~60 days (1st of odd months, 59-62 days apart) on the default branch.
+# Only main uploads to TestFlight (as in tessere-IOS); feature branches are
+# checked by build-simulator / build-ipa.
 # build-ipa.yml (unsigned .ipa for Sideloadly) stays as fallback.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
     paths: ["apps/**", "packages/**", ".github/workflows/testflight.yml"]
   schedule:
     - cron: "17 4 1 */2 *"
