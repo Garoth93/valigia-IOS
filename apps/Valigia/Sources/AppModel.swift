@@ -75,8 +75,16 @@ final class AppModel {
     var toast: Toast?
     var errorMessage: String?
     var tab: AppTab = .trips
-    /// Trip to open (widget tap / notification / deep link).
-    var openTripID: UUID?
+    /// Navigation stack of the Viaggi tab. Opening a trip from code (new trip,
+    /// widget, notification, deep link) pushes its id here, so the trip and the
+    /// bags opened from it live in the same path.
+    var tripsPath = NavigationPath()
+
+    /// Shows a trip in the Viaggi tab, replacing whatever was open there.
+    func openTrip(_ id: UUID) {
+        tab = .trips
+        tripsPath = NavigationPath([id])
+    }
 
     let events = PackingEventCenter()
     private let writer: DataWriter
@@ -84,6 +92,8 @@ final class AppModel {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var derivedTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
+    /// Files no longer referenced: deleted after the next successful save.
+    @ObservationIgnored private var releasedFiles = Set<String>()
 
     static var dataURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -124,9 +134,11 @@ final class AppModel {
         isLoaded = true
         if fresh { saveNow() }
         refreshDerived()
-        let referenced = BackupFile.referencedPhotos(in: data)
+        Task { await CloudBackupService.shared.offerRestoreIfNeeded() }
+        let referenced = data.referencedFiles
         Task.detached(priority: .background) {
-            PhotoStore.removeOrphans(keeping: referenced)
+            AttachmentStore.migrateLegacyPhotos()
+            AttachmentStore.removeOrphans(keeping: referenced)
         }
     }
 
@@ -156,6 +168,12 @@ final class AppModel {
         let rev = revision
         do {
             try await writer.save(snapshot, revision: rev)
+            // Only now (data saved) the unused files can go; still re-checked against current data.
+            let unused = releasedFiles.subtracting(data.referencedFiles)
+            releasedFiles = []
+            if !unused.isEmpty {
+                Task.detached(priority: .utility) { AttachmentStore.delete(unused) }
+            }
         } catch {
             errorMessage = "Salvataggio non riuscito: \(error.localizedDescription)"
         }
@@ -185,9 +203,11 @@ final class AppModel {
         guard copy != data else { return }
         let before = data
         data = copy
+        releasedFiles.formUnion(ValigiaData.releasedFiles(before: before, after: copy))
         publishEvents(before: before, after: copy)
         scheduleSave()
         refreshDerived()
+        CloudBackupService.shared.schedule()
     }
 
     func updateTrip(_ id: UUID, _ change: (inout Trip) -> Void) {
@@ -249,8 +269,7 @@ final class AppModel {
     func handle(url: URL) {
         guard url.scheme == "valigia" else { return }
         if url.host == "trip", let id = UUID(uuidString: url.lastPathComponent) {
-            tab = .trips
-            openTripID = id
+            openTrip(id)
         } else {
             tab = .trips
         }
@@ -258,27 +277,50 @@ final class AppModel {
 
     // MARK: Backup
 
-    func makeBackup() -> Data? {
-        var photos: [String: Data] = [:]
-        for name in BackupFile.referencedPhotos(in: data) {
-            if let d = PhotoStore.data(named: name) { photos[name] = d }
-        }
-        return try? BackupFile(data: data, photos: photos).encoded()
+    /// Expected size of an export (shown before exporting).
+    func estimatedBackupSize(includeAttachments: Bool) -> Int {
+        BackupArchive.estimatedSize(of: data, includeAttachments: includeAttachments) { AttachmentStore.fileSize($0) }
     }
 
-    func restore(from raw: Data) {
-        do {
-            let backup = try BackupFile.decode(raw)
-            for (name, d) in backup.photoData { PhotoStore.write(d, named: name) }
-            var restored = backup.data
-            restored.samplesInstalled = true
-            data = restored
-            saveNow()
-            refreshDerived()
-            show("Backup ripristinato: \(ItalianFormat.plural(restored.trips.count, "viaggio", "viaggi")), \(ItalianFormat.plural(restored.templates.count, "template", "template"))")
-        } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+    /// Writes a .zip backup in a temporary folder and returns it.
+    func makeBackup(includeAttachments: Bool) async -> URL? {
+        let snapshot = data
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(BackupArchive.fileName(for: Date()))
+        let result = await Task.detached(priority: .userInitiated) { () -> Result<BackupArchive.Summary, Error> in
+            Result { try BackupArchive.write(snapshot, includeAttachments: includeAttachments, to: url) { AttachmentStore.url(named: $0) } }
+        }.value
+        switch result {
+        case .success(let summary):
+            if summary.missingFiles > 0 {
+                show("\(ItalianFormat.plural(summary.missingFiles, "allegato mancante", "allegati mancanti")) sul telefono: esclusi", icon: "exclamationmark.triangle.fill", style: .info)
+            }
+            return url
+        case .failure(let error):
+            errorMessage = "Backup non riuscito: \(error.localizedDescription)"
+            return nil
         }
+    }
+
+    /// Restores a .zip backup or an old .json one (files included).
+    func restore(from url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let result = try BackupArchive.read(from: url) { name, content in AttachmentStore.write(content, named: name) }
+            apply(restored: result.data)
+            show("Backup ripristinato: \(ItalianFormat.plural(result.data.trips.count, "viaggio", "viaggi")), \(ItalianFormat.plural(result.files, "allegato", "allegati"))")
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Il file non è un backup di Valigia leggibile."
+        }
+    }
+
+    /// Replaces all data (restore): saved immediately.
+    func apply(restored: ValigiaData) {
+        var restored = restored
+        restored.samplesInstalled = true
+        data = restored
+        saveNow()
+        refreshDerived()
     }
 
     func reinstallSamples() {

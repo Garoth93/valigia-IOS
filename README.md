@@ -33,7 +33,16 @@ della serie: Ritorni, LTIDI, Home Alarm…).
   trascina per riordinare (pulsante ⇅) e per mettere una voce dentro un'altra,
   *Sposta in…* (anche in un altro contenitore o template), *Metti dentro la
   voce sopra* / *Porta fuori*, **duplica un ramo intero**.
-- **Voce**: nome, quantità, nota, foto (galleria o fotocamera), peso unitario
+- **Allegati** su voci e viaggi: più foto (galleria, fotocamera), PDF e file
+  da File, **scanner documenti** (il biglietto di carta diventa un PDF).
+  Anteprime in griglia, apertura a schermo intero (QuickLook: zoom, sfoglia,
+  condividi, stampa), rinomina, riordina, elimina. Graffetta col numero nella
+  lista e filtro *Con allegati*. Nel viaggio la sezione **Documenti** raccoglie
+  quelli del viaggio (biglietti, prenotazioni…) e quelli delle voci con il
+  percorso (es. *Zaino › Astuccio documenti › Passaporto*). I file sono
+  protetti (leggibili solo a telefono sbloccato) e condivisi tra le copie di
+  template e viaggi: un file si elimina solo quando nessuno lo usa più.
+- **Voce**: nome, quantità, nota, allegati, peso unitario
   (g o kg), emoji, tag (`inverno`, `volo`, `solo bagaglio a mano`…), "ce l'ho
   già". Inserimento veloce dal campo in basso (`3 calze` o `calze x3`).
 - **Pesi**: totale su ogni ramo, sul contenitore (+ peso a vuoto) e sul
@@ -51,35 +60,50 @@ della serie: Ritorni, LTIDI, Home Alarm…).
   presenti", in un'unica lista da spuntare o condividere.
 - **Notifica** la sera prima della partenza (orario a scelta) con quanto manca.
 - **Widget** Home e schermata di blocco con l'avanzamento del prossimo viaggio.
-- **Condivisione** come testo (con spunte, solo mancanti o lista semplice).
+- **Condivisione** come testo (con spunte, solo mancanti o lista semplice),
+  con i titoli degli allegati (📎).
 - **Statistiche**: viaggi fatti, giorni in viaggio, voci dimenticate più
   spesso, peso medio per tipo di contenitore, template più usati.
-- **Backup/ripristino JSON** (foto comprese).
+- **Backup/ripristino .zip** (dati + cartella degli allegati, con o senza
+  allegati e dimensione prevista); si ripristinano anche i vecchi backup .json.
+- **Face ID facoltativo** per aprire e vedere in anteprima i documenti.
+- **Backup automatico su iCloud Drive** (File › iCloud Drive › Backup ›
+  Valigia, lo stesso contenitore di Tessere e Cresta): uno zip al giorno (gli
+  ultimi 30) più l'ultimo, scritto dopo le modifiche, all'uscita e in
+  background. Gli allegati entrano nel backup iCloud solo se li attivi
+  (default spento). Ripristino da Impostazioni › iCloud e, al primo avvio su
+  un iPhone nuovo, proposto da solo se in iCloud c'è un backup. Con
+  l'installazione Sideloadly iCloud non è disponibile (usa il backup .zip).
 
 ## Installare l'app sull'iPhone
 
-1. Pagina **Actions** della repo › workflow **build-ipa** › ultimo run verde
-   (o **Run workflow**) › artifact `Valigia-unsigned-ipa`: estrai
-   `Valigia-unsigned.ipa` (resta disponibile 30 giorni).
-2. Sideloadly: collega l'iPhone, trascina il `.ipa`, inserisci l'Apple ID,
-   **Start**. Sull'iPhone: Impostazioni › Generali › VPN e gestione
-   dispositivo › Autorizza (serve anche la Modalità sviluppatore).
-3. Al primo avvio trovi i template di esempio: crea un viaggio con **+ Viaggio**.
+**TestFlight (consigliato).** A ogni push su `main` il workflow
+**testflight** firma l'app e la carica su App Store Connect: dopo 5-30 minuti
+la build compare nell'app TestFlight (gruppo di test interni). Ogni ~60 giorni
+il workflow ricostruisce da solo l'ultima versione, così la build non scade
+(TestFlight le fa scadere dopo 90 giorni). Si può lanciare anche a mano da
+**Actions › testflight › Run workflow**.
 
-Limiti dell'account gratuito: la firma scade dopo 7 giorni (rifirma lo stesso
-`.ipa`, i dati restano), massimo 3 app attive per Apple ID, app + widget usano
-2 identificativi. In Impostazioni › Informazioni la riga "Dati condivisi con i
-widget" dice se la firma ha incluso l'App Group: se è "Non disponibili" il
-widget resta vuoto. Fai un **backup JSON** prima di reinstallare.
+Configurazione una tantum (fatta): App ID `com.garoth93.valigia` (App Groups +
+iCloud) e `com.garoth93.valigia.widgets` (App Groups), App Group
+`group.com.garoth93.valigia`, container `iCloud.com.garoth93.backup`, scheda
+app su App Store Connect, secrets `APPLE_TEAM_ID`, `ASC_KEY_ID`,
+`ASC_ISSUER_ID`, `ASC_KEY_P8`.
+
+**Ripiego: Sideloadly.** Actions › **build-ipa** › artifact
+`Valigia-unsigned-ipa`, poi Sideloadly con l'Apple ID gratuito (firma di 7
+giorni, niente iCloud). In Impostazioni › Informazioni la riga "Dati condivisi
+con i widget" dice se la firma ha incluso l'App Group.
 
 ## Salvataggio
 
-Un unico file `valigia-data.json` in Application Support, scritto in modo
+In locale un unico file `valigia-data.json` in Application Support, scritto in modo
 atomico (mai mezzo file) con la copia precedente sempre tenuta come `.bak`: se
 il file principale non si legge, l'app riparte dalla copia e mette da parte
 quello rovinato. Scelto al posto di SwiftData perché tutta la logica (e la
-persistenza) sta nel package `ValigiaCore`, testabile anche su Linux. Le foto
-sono JPEG ridotti in Application Support/Photos.
+persistenza) sta nel package `ValigiaCore`, testabile anche su Linux. Gli
+allegati sono file in Application Support/Attachments (le foto della prima
+versione vengono spostate lì e diventano il primo allegato della voce).
 
 ## Valigia 3D e animazioni
 
