@@ -272,12 +272,10 @@ struct LuggageView: View {
                 }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(m3.onPrimary)
-                    .frame(width: 52, height: 52)
-                    .background(m3.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .font(.system(size: 24, weight: .heavy))
+                    .frame(width: 56, height: 56)
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(ShapeShiftButtonStyle(restingRadius: 18, pressedRadius: 28, fill: m3.primary, foreground: m3.onPrimary))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

@@ -216,9 +216,28 @@ Nella repo, per ogni app:
   con `.environment(...)` e letto con `@Environment(Tipo.self)`; stringhe UI
   e permessi (Info.plist) in italiano. Target iOS 26.0: si possono usare le
   API SwiftUI di iOS 26 senza `#available`.
-- Grafica Material 3 (tema da `MaterialScheme` con seme scelto dall'utente
-  in `Palette.seeds`, default blu oceano; dentro un contenitore il tema può
-  seguire il suo colore con `.seedTheme(_:)`), forme arrotondate, `IconBadge`/`M3Card`/`PillButton`.
+- Grafica **Material 3 Expressive** (tema da `MaterialScheme` con seme scelto
+  dall'utente in `Palette.seeds`, default blu oceano; dentro un contenitore il
+  tema può seguire il suo colore con `.seedTheme(_:)`):
+  - `Shared/Expressive.swift` (anche nei widget): libreria di forme
+    `M3ShapeKind` (circle, squircle, cookie4/6/9/12, clover4/8, sunny,
+    verySunny, softBurst, flower, gem, pentagon, puffy, pill) definite in
+    polare e smussate; `M3Shape(kind)` è animabile (`RadiiVector`): cambiare
+    forma dentro un'animazione fa il **morph**. Token di movimento
+    `.m3FastSpatial/.m3Spatial/.m3SlowSpatial` (molle con rimbalzo) e
+    `.m3FastEffects/.m3Effects`; tipografia enfatizzata (`m3DisplayLarge`,
+    `m3HeadlineLargeEmph`, `m3TitleMediumEmph`…); `ShapeBadge`.
+  - `Sources/ExpressiveComponents.swift`: `ShapeShiftButtonStyle` (pillola →
+    quadrato arrotondato alla pressione), `SquashStyle`, `ConnectedButtonGroup`,
+    `FABMenu`, `ExpressiveLoader` (forme che si trasformano al posto di
+    `ProgressView`), `ExpressiveHero` (titolo display con forme dietro),
+    `ExpressiveCardShape` (angoli asimmetrici), `LuggageKind.shape` (ogni tipo
+    di contenitore ha la sua forma), `M3ShapeKind.forProgress` (forma che cambia
+    col riempimento), `M3ShapeKind.forKey` (forma stabile per id).
+  - Regola: niente `ProgressView`, niente angoli tutti uguali sulle card
+    principali, forme dalla libreria (non disegnarne di nuove a mano),
+    animazioni solo con i token (Riduci movimento rispettato da loader,
+    stati vuoti, globo, FAB menu).
 - Nessuna dipendenza esterna salvo necessità motivata.
 - Commit piccoli e descrittivi; niente identificatori di modello AI nei commit.
 

@@ -126,12 +126,10 @@ struct TasksView: View {
                 if quickTitle.trimmingCharacters(in: .whitespaces).isEmpty { creating = true } else { addQuick() }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(m3.tertiaryTones.onAccent)
-                    .frame(width: 52, height: 52)
-                    .background(m3.tertiary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .font(.system(size: 24, weight: .heavy))
+                    .frame(width: 56, height: 56)
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(ShapeShiftButtonStyle(restingRadius: 18, pressedRadius: 28, fill: m3.tertiary, foreground: m3.tertiaryTones.onAccent))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
