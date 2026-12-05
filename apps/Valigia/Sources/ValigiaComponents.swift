@@ -13,16 +13,14 @@ struct ExtendedFAB: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 20, weight: .bold))
-                Text(title).font(.m3TitleMedium)
+                Image(systemName: icon).font(.system(size: 22, weight: .heavy))
+                Text(title).font(.m3TitleMediumEmph)
             }
-            .foregroundStyle(m3.onPrimaryContainer)
-            .padding(.horizontal, 22)
-            .frame(height: 60)
-            .background(m3.primaryContainer, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: .black.opacity(0.16), radius: 10, y: 4)
+            .padding(.horizontal, 24)
+            .frame(height: 64)
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(ShapeShiftButtonStyle(restingRadius: 22, pressedRadius: 32, fill: m3.primaryContainer, foreground: m3.onPrimaryContainer))
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
     }
 }
 
@@ -35,31 +33,47 @@ struct CheckControl: View {
     var size: CGFloat = 28
 
     var body: some View {
+        // One morphing shape: outline circle → filled cookie when packed,
+        // squircle for "not found", gem for "left behind".
+        let l = look
         ZStack {
-            switch state {
-            case .none:
-                Circle().strokeBorder(m3.outline, lineWidth: size * 0.08)
-            case .partial:
-                Circle().strokeBorder(m3.primary, lineWidth: size * 0.08)
+            M3Shape(l.kind, rotation: l.kind == .cookie9 ? 20 : 0)
+                .fill(l.fill)
+            M3Shape(l.kind)
+                .stroke(l.stroke, lineWidth: size * 0.08)
+                .padding(size * 0.04)
+            if state == .partial {
                 Circle().trim(from: 0, to: 0.5)
-                    .fill(m3.primary.opacity(0.35))
+                    .fill(m3.primary.opacity(0.4))
                     .rotationEffect(.degrees(90))
-                    .padding(size * 0.16)
-            case .done(let status):
-                let tones = m3.tones(for: status)
-                if status == .packed {
-                    CookieShape(lobes: 8, depth: 0.07).fill(tones.accent)
-                } else {
-                    Circle().fill(tones.container)
-                }
-                Image(systemName: icon(status))
-                    .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundStyle(status == .packed ? tones.onAccent : tones.onContainer)
+                    .padding(size * 0.2)
+            }
+            if let glyph = l.glyph {
+                Image(systemName: glyph)
+                    .font(.system(size: size * 0.48, weight: .heavy))
+                    .foregroundStyle(l.glyphColor)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
         }
         .frame(width: size, height: size)
+        .scaleEffect(state == .done(.packed) ? 1.06 : 1)
+        .animation(.m3FastSpatial, value: state)
         .contentShape(Rectangle())
         .accessibilityLabel(label)
+    }
+
+    private var look: (kind: M3ShapeKind, fill: Color, stroke: Color, glyph: String?, glyphColor: Color) {
+        switch state {
+        case .none: return (.circle, .clear, m3.outline, nil, .clear)
+        case .partial: return (.cookie12, .clear, m3.primary, nil, .clear)
+        case .done(let status):
+            let t = m3.tones(for: status)
+            switch status {
+            case .packed: return (.cookie9, t.accent, .clear, "checkmark", t.onAccent)
+            case .notFound: return (.squircle, t.container, .clear, "questionmark", t.onContainer)
+            case .leftBehind: return (.gem, t.container, .clear, "house.fill", t.onContainer)
+            }
+        }
     }
 
     private func icon(_ s: ItemStatus) -> String {
@@ -142,14 +156,15 @@ struct SimpleLuggageVisual: LuggageVisual {
                          color: state.isOverweight ? m3.error : tones.accent,
                          track: tones.container,
                          lineWidth: max(3, size * 0.07))
-            CookieShape(lobes: 9, depth: 0.05)
-                .fill(tones.container)
-                .padding(size * 0.14)
+            M3Shape(state.isClosed ? .sunny : state.kind.shape)
+                .fill(state.isClosed ? tones.accent : tones.container)
+                .padding(size * 0.15)
             Image(systemName: symbol)
-                .font(.system(size: size * 0.32, weight: .semibold))
-                .foregroundStyle(tones.onContainer)
+                .font(.system(size: size * 0.32, weight: .heavy))
+                .foregroundStyle(state.isClosed ? tones.onAccent : tones.onContainer)
         }
         .frame(width: size, height: size)
+        .animation(.m3Spatial, value: state.isClosed)
         .accessibilityElement()
         .accessibilityLabel("\(state.name), \(state.progress.packed) su \(state.progress.total)")
     }
@@ -241,13 +256,16 @@ struct ColorSwatches: View {
                 Button {
                     selection = hex
                 } label: {
+                    let on = selection.lowercased() == hex.lowercased()
                     ZStack {
-                        Circle().fill(Color(hex: hex))
-                        if selection.lowercased() == hex.lowercased() {
-                            Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                        M3Shape(on ? .sunny : .circle, rotation: on ? 22 : 0).fill(Color(hex: hex))
+                        if on {
+                            Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
                         }
                     }
-                    .frame(height: 40)
+                    .frame(width: 44, height: 44)
+                    .frame(maxWidth: .infinity)
+                    .animation(.m3FastSpatial, value: on)
                 }
                 .buttonStyle(.plain)
             }

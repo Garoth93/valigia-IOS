@@ -123,12 +123,13 @@ struct NextTripWidgetView: View {
             if let t = entry.trip {
                 HStack {
                     ZStack {
-                        ProgressRing(fraction: t.fraction, color: m3.primary, track: m3.onPrimaryContainer.opacity(0.15), lineWidth: 6)
-                        Text("\(Int((t.fraction * 100).rounded()))%")
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .foregroundStyle(m3.onPrimaryContainer)
+                        M3Shape(t.fraction >= 1 ? .sunny : .cookie9, rotation: t.fraction * 90)
+                            .fill(m3.primary)
+                        Text(t.fraction >= 1 ? "✓" : "\(Int((t.fraction * 100).rounded()))%")
+                            .font(.system(size: 15, weight: .heavy, design: .rounded))
+                            .foregroundStyle(m3.onPrimary)
                     }
-                    .frame(width: 50, height: 50)
+                    .frame(width: 56, height: 56)
                     Spacer()
                     Image(systemName: t.bags.first?.symbol ?? "suitcase.fill")
                         .font(.system(size: 18, weight: .semibold))
@@ -136,7 +137,7 @@ struct NextTripWidgetView: View {
                 }
                 Spacer(minLength: 0)
                 Text(t.name)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
                     .foregroundStyle(m3.onPrimaryContainer)
                     .lineLimit(2)
                 Text("\(whenText(t, now: entry.date)) · \(t.packed)/\(t.total)")

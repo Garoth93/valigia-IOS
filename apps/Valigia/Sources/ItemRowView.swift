@@ -106,7 +106,12 @@ struct ItemRowView: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 10)
-        .background(background, in: RoundedRectangle(cornerRadius: row.depth == 0 ? 20 : 16, style: .continuous))
+        .background(background, in: UnevenRoundedRectangle(
+            topLeadingRadius: row.depth == 0 ? 24 : 10,
+            bottomLeadingRadius: row.depth == 0 ? 24 : 10,
+            bottomTrailingRadius: row.depth == 0 ? 24 : 18,
+            topTrailingRadius: row.depth == 0 ? 24 : 18,
+            style: .continuous))
     }
 
     private var background: Color {

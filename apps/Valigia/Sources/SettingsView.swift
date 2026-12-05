@@ -20,15 +20,19 @@ struct SettingsView: View {
         let s = model.data.settings
         Form {
             Section {
-                Picker("Tema", selection: Binding(get: { s.appearance }, set: { v in model.updateSettings { $0.appearance = v } })) {
-                    ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                ConnectedButtonGroup(
+                    segments: Appearance.allCases.map { a in
+                        .init(id: a, title: a.label, icon: a == .system ? "circle.lefthalf.filled" : (a == .light ? "sun.max.fill" : "moon.fill"))
+                    },
+                    selection: s.appearance
+                ) { v in model.updateSettings { $0.appearance = v } }
+                .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Colore").font(.m3TitleSmall)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
-                        ForEach(Palette.seeds) { seed in
+                        ForEach(Array(Palette.seeds.enumerated()), id: \.element.id) { index, seed in
                             let selected = seed.hex.lowercased() == s.seedHex.lowercased()
+                            let shapes: [M3ShapeKind] = [.cookie9, .clover4, .gem, .flower, .puffy, .pentagon, .softBurst, .cookie4]
                             let tones = Tones(hex: seed.hex, dark: m3.dark)
                             Button {
                                 Haptics.selection()
@@ -36,15 +40,16 @@ struct SettingsView: View {
                             } label: {
                                 VStack(spacing: 4) {
                                     ZStack {
+                                        M3Shape(selected ? .sunny : shapes[index % shapes.count], rotation: selected ? 22 : 0)
+                                            .fill(selected ? tones.accent : tones.container)
                                         if selected {
-                                            CookieShape(lobes: 8, depth: 0.08).fill(tones.accent)
-                                            Image(systemName: "checkmark").font(.system(size: 16, weight: .heavy)).foregroundStyle(tones.onAccent)
+                                            Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(tones.onAccent)
                                         } else {
-                                            Circle().fill(tones.container)
-                                            Circle().fill(tones.accent).padding(12)
+                                            M3Shape(shapes[index % shapes.count]).fill(tones.accent).padding(13)
                                         }
                                     }
-                                    .frame(width: 48, height: 48)
+                                    .frame(width: 54, height: 54)
+                                    .animation(.m3FastSpatial, value: selected)
                                     Text(seed.name).font(.m3LabelSmall).foregroundStyle(m3.onSurfaceVariant)
                                 }
                             }
@@ -116,7 +121,7 @@ struct SettingsView: View {
                 } label: {
                     HStack {
                         Label("Esporta backup (.zip)", systemImage: "square.and.arrow.up")
-                        if exporting { Spacer(); ProgressView() }
+                        if exporting { Spacer(); ExpressiveLoader(size: 24) }
                     }
                 }
                 .disabled(exporting)
@@ -148,7 +153,7 @@ struct SettingsView: View {
                 } label: {
                     HStack {
                         Label("Esegui backup ora", systemImage: "icloud.and.arrow.up")
-                        if cloud.isWorking { Spacer(); ProgressView() }
+                        if cloud.isWorking { Spacer(); ExpressiveLoader(size: 24) }
                     }
                 }
                 .disabled(cloud.isWorking || model.data.isEffectivelyEmpty)

@@ -197,13 +197,13 @@ struct RoundSummaryView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 16) {
                                 ZStack {
-                                    CookieShape(lobes: 10, depth: 0.06)
+                                    M3Shape(summary.missing.isEmpty ? .sunny : .cookie9, rotation: 15)
                                         .fill(summary.missing.isEmpty ? m3.successContainer : m3.primaryContainer)
                                     Image(systemName: summary.missing.isEmpty ? "checkmark" : round.kind.symbol)
-                                        .font(.system(size: 28, weight: .bold))
+                                        .font(.system(size: 36, weight: .heavy))
                                         .foregroundStyle(summary.missing.isEmpty ? m3.onSuccessContainer : m3.onPrimaryContainer)
                                 }
-                                .frame(width: 72, height: 72)
+                                .frame(width: 96, height: 96)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(summary.missing.isEmpty ? (round.direction == .unpack ? "Tutto riportato!" : "Tutto pronto!") : "Mancano \(ItalianFormat.items(summary.missing.count))")
                                         .font(.m3HeadlineSmall)

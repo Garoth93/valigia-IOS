@@ -147,7 +147,7 @@ struct AttachmentsEditor: View {
             }
             HStack {
                 addMenu
-                if importing { ProgressView().padding(.leading, 6) }
+                if importing { ExpressiveLoader(size: 26).padding(.leading, 6) }
                 Spacer()
                 if !attachments.isEmpty {
                     Text(ByteFormat.string(attachments.reduce(0) { $0 + $1.byteSize }))

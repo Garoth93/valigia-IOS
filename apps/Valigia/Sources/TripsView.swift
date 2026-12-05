@@ -21,6 +21,11 @@ struct TripsView: View {
                     PillButton(title: "Nuovo viaggio", icon: "plus", tones: m3.primaryTones) { showNew = true }
                         .padding(.horizontal, 32)
                 } else {
+                    if query.isEmpty {
+                        ExpressiveHero(overline: ItalianFormat.longDay(now), title: "Viaggi",
+                                       subtitle: heroSubtitle(sections, now: now), seedShape: .sunny)
+                            .padding(.bottom, 6)
+                    }
                     if query.isEmpty, let next {
                         NavigationLink(value: next.id) { NextTripCard(trip: next, now: now) }
                             .buttonStyle(PressableStyle())
@@ -61,11 +66,16 @@ struct TripsView: View {
         }
         .background(m3.surface)
         .navigationTitle("Viaggi")
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Cerca viaggio o destinazione")
         .overlay(alignment: .bottomTrailing) {
             if !model.data.trips.isEmpty {
-                ExtendedFAB(title: "Viaggio", icon: "plus") { showNew = true }
-                    .padding(20)
+                FABMenu(icon: "plus", title: "Viaggio", actions: [
+                    .init(title: "I miei viaggi nel mondo", icon: "globe.europe.africa.fill") { model.tripsPath.append(TripsRoute.globe) },
+                    .init(title: "Da comprare", icon: "cart.fill") { model.tab = .shopping },
+                    .init(title: "Nuovo viaggio", icon: "suitcase.rolling.fill") { showNew = true }
+                ])
+                .padding(20)
             }
         }
         .sheet(isPresented: $showNew) {
@@ -100,6 +110,14 @@ struct TripsView: View {
         }
     }
 
+    private func heroSubtitle(_ sections: (current: [Trip], past: [Trip], archived: [Trip]), now: Date) -> String {
+        let countries = TravelMap.summary(model.data, now: now).countries
+        var parts = [sections.current.count == 1 ? "1 in programma" : "\(sections.current.count) in programma"]
+        if !sections.past.isEmpty { parts.append(sections.past.count == 1 ? "1 fatto" : "\(sections.past.count) fatti") }
+        if countries > 0 { parts.append(ItalianFormat.plural(countries, "paese", "paesi")) }
+        return parts.joined(separator: " · ")
+    }
+
     private func filtered(_ trips: [Trip]) -> [Trip] {
         let q = TextKey.normalized(query)
         guard !q.isEmpty else { return trips }
@@ -128,7 +146,8 @@ struct TripsView: View {
     }
 }
 
-/// Large card of the next (or ongoing) trip.
+/// Large card of the next (or ongoing) trip: big countdown, a progress shape
+/// that morphs as the bags fill up, the bags as shapes.
 struct NextTripCard: View {
     @Environment(\.m3) private var m3
     let trip: Trip
@@ -137,67 +156,103 @@ struct NextTripCard: View {
     var body: some View {
         let p = trip.progress()
         let fill = TripFillState(trip: trip)
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(headline)
-                        .font(.m3LabelLarge)
-                        .foregroundStyle(m3.onPrimaryContainer.opacity(0.8))
-                    Text(trip.name)
-                        .font(.m3HeadlineMedium)
-                        .foregroundStyle(m3.onPrimaryContainer)
-                        .lineLimit(2)
-                    if !trip.subtitle(now: now).isEmpty {
-                        Text(trip.subtitle(now: now))
-                            .font(.m3BodyMedium)
-                            .foregroundStyle(m3.onPrimaryContainer.opacity(0.85))
-                    }
+                        .font(.m3LabelLargeEmph)
+                        .tracking(1.1)
+                        .foregroundStyle(m3.onPrimaryContainer.opacity(0.75))
+                    countdown
                 }
                 Spacer()
                 ZStack {
-                    CookieShape(lobes: 10, depth: 0.06).fill(m3.primary)
-                    VStack(spacing: -2) {
-                        Text("\(p.percent)").font(.m3TitleLarge).monospacedDigit()
-                        Text("%").font(.m3LabelSmall)
+                    M3Shape(.forProgress(p.fraction), rotation: p.fraction * 90)
+                        .fill(m3.primary)
+                    VStack(spacing: -4) {
+                        if p.isComplete {
+                            Image(systemName: "checkmark").font(.system(size: 34, weight: .heavy))
+                        } else {
+                            Text("\(p.percent)").font(.m3HeadlineLargeEmph).monospacedDigit().contentTransition(.numericText())
+                            Text("%").font(.m3LabelLargeEmph)
+                        }
                     }
                     .foregroundStyle(m3.onPrimary)
                 }
-                .frame(width: 72, height: 72)
+                .frame(width: 104, height: 104)
+                .animation(.m3SlowSpatial, value: p.fraction)
             }
-            WavyProgressBar(fraction: p.fraction, color: m3.primary, track: m3.onPrimaryContainer.opacity(0.18), height: 12)
-            HStack(spacing: 8) {
-                if let r = trip.activeRound {
-                    TagLabel(text: r.name, icon: r.kind.symbol, tones: Tones(accent: m3.primary, onAccent: m3.onPrimary, container: m3.surface.opacity(0.7), onContainer: m3.onSurface))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(trip.name)
+                    .font(.m3HeadlineLargeEmph)
+                    .foregroundStyle(m3.onPrimaryContainer)
+                    .lineLimit(2)
+                if !trip.subtitle(now: now).isEmpty {
+                    Text(trip.subtitle(now: now))
+                        .font(.m3BodyLarge)
+                        .foregroundStyle(m3.onPrimaryContainer.opacity(0.85))
                 }
-                Text(p.total == 0 ? "Lista vuota" : "\(p.packed) di \(ItalianFormat.items(p.total)) pronte")
+            }
+            WavyProgressBar(fraction: p.fraction, color: m3.primary, track: m3.onPrimaryContainer.opacity(0.16), height: 14)
+            HStack(spacing: 10) {
+                if let r = trip.activeRound {
+                    Label(r.name, systemImage: r.kind.symbol)
+                        .font(.m3LabelLargeEmph)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .foregroundStyle(m3.onPrimary)
+                        .background(m3.primary, in: Capsule())
+                }
+                Text(p.total == 0 ? "Lista vuota" : "\(p.packed) di \(ItalianFormat.items(p.total))")
                     .font(.m3LabelLarge)
                     .foregroundStyle(m3.onPrimaryContainer)
                 Spacer()
-                HStack(spacing: -8) {
+                HStack(spacing: -10) {
                     ForEach(fill.luggage.prefix(4)) { bag in
-                        Image(systemName: bag.kind.symbol)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(m3.tones(bag.colorHex).onContainer)
-                            .frame(width: 32, height: 32)
-                            .background(m3.tones(bag.colorHex).container, in: Circle())
-                            .overlay(Circle().strokeBorder(m3.primaryContainer, lineWidth: 2))
+                        ShapeBadge(icon: bag.kind.symbol, tones: m3.tones(bag.colorHex),
+                                   shape: bag.isClosed ? .sunny : bag.kind.shape, size: 38, filled: bag.isClosed)
+                            .background(M3Shape(bag.isClosed ? .sunny : bag.kind.shape).fill(m3.primaryContainer).padding(-3))
                     }
                 }
             }
         }
-        .padding(20)
-        .background(m3.primaryContainer, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .padding(22)
+        .background(alignment: .bottomTrailing) {
+            M3Shape(.clover4, rotation: 18)
+                .fill(m3.onPrimaryContainer.opacity(0.06))
+                .frame(width: 220, height: 220)
+                .offset(x: 70, y: 80)
+        }
+        .background(m3.primaryContainer)
+        .clipShape(ExpressiveCardShape(big: 44, small: 18))
+    }
+
+    @ViewBuilder
+    private var countdown: some View {
+        switch trip.phase(now: now) {
+        case .upcoming(let d):
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(d)").font(.m3DisplayLarge).monospacedDigit()
+                Text(d == 1 ? "giorno" : "giorni").font(.m3TitleLargeEmph)
+            }
+            .foregroundStyle(m3.onPrimaryContainer)
+        case .ongoing:
+            Text("Ci sei!").font(.m3DisplayMedium).foregroundStyle(m3.onPrimaryContainer)
+        default:
+            Text("Pronti?").font(.m3DisplayMedium).foregroundStyle(m3.onPrimaryContainer)
+        }
     }
 
     private var headline: String {
         switch trip.phase(now: now) {
         case .ongoing: return "IN VIAGGIO"
-        case .upcoming(let d): return d == 1 ? "SI PARTE DOMANI" : "PROSSIMO VIAGGIO"
+        case .upcoming(let d): return d == 1 ? "SI PARTE DOMANI" : "ALLA PARTENZA"
         default: return "PROSSIMO VIAGGIO"
         }
     }
 }
 
+/// A trip in the lists: shape badge (stable per trip), progress, asymmetric card.
 struct TripCard: View {
     @Environment(\.m3) private var m3
     let trip: Trip
@@ -205,17 +260,25 @@ struct TripCard: View {
 
     var body: some View {
         let p = trip.progress()
+        let tones = m3.tones(trip.luggage.first?.colorHex ?? Palette.defaultAccent)
+        let shape = M3ShapeKind.forKey(trip.id.uuidString)
+        let flip = trip.id.uuidString.utf8.first.map { $0 % 2 == 0 } ?? false
         HStack(spacing: 14) {
             ZStack {
-                ProgressRing(fraction: p.fraction, color: m3.primary, track: m3.surfaceContainerHighest, lineWidth: 5)
-                Image(systemName: trip.luggage.first?.kind.symbol ?? "suitcase.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(m3.primary)
+                ProgressRing(fraction: p.fraction, color: tones.accent, track: tones.container, lineWidth: 4)
+                M3Shape(shape, rotation: 10).fill(tones.container).padding(7)
+                if let place = trip.place {
+                    Text(place.flag).font(.system(size: 22))
+                } else {
+                    Image(systemName: trip.luggage.first?.kind.symbol ?? "suitcase.fill")
+                        .font(.system(size: 18, weight: .heavy))
+                        .foregroundStyle(tones.onContainer)
+                }
             }
-            .frame(width: 50, height: 50)
+            .frame(width: 58, height: 58)
             VStack(alignment: .leading, spacing: 3) {
                 Text(trip.name)
-                    .font(.m3TitleMedium)
+                    .font(.m3TitleMediumEmph)
                     .foregroundStyle(m3.onSurface)
                     .lineLimit(1)
                 Text(trip.subtitle(now: now).isEmpty ? ItalianFormat.plural(trip.luggage.count, "contenitore", "contenitori") : trip.subtitle(now: now))
@@ -224,18 +287,21 @@ struct TripCard: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(p.packed)/\(p.total)")
-                    .font(.m3TitleSmall)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(p.total == 0 ? "—" : "\(p.percent)%")
+                    .font(.m3TitleMediumEmph)
                     .monospacedDigit()
-                    .foregroundStyle(m3.onSurface)
+                    .foregroundStyle(p.isComplete ? m3.onPrimary : m3.onSecondaryContainer)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(p.isComplete ? m3.primary : m3.secondaryContainer, in: Capsule())
                 if let r = trip.activeRound {
                     Text(r.name).font(.m3LabelSmall).foregroundStyle(m3.onSurfaceVariant)
                 }
             }
         }
         .padding(14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 30, small: 12, flip: flip))
+        .contentShape(ExpressiveCardShape(big: 30, small: 12, flip: flip))
     }
 }

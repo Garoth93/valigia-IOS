@@ -137,11 +137,11 @@ extension EnvironmentValues {
 
 /// Material 3 type scale, with the rounded system face for an expressive look.
 extension Font {
-    static let m3DisplaySmall = Font.system(size: 36, weight: .bold, design: .rounded)
-    static let m3HeadlineLarge = Font.system(size: 32, weight: .bold, design: .rounded)
-    static let m3HeadlineMedium = Font.system(size: 28, weight: .semibold, design: .rounded)
-    static let m3HeadlineSmall = Font.system(size: 24, weight: .semibold, design: .rounded)
-    static let m3TitleLarge = Font.system(size: 22, weight: .semibold, design: .rounded)
+    static let m3DisplaySmall = Font.system(size: 36, weight: .heavy, design: .rounded)
+    static let m3HeadlineLarge = Font.system(size: 32, weight: .heavy, design: .rounded)
+    static let m3HeadlineMedium = Font.system(size: 28, weight: .bold, design: .rounded)
+    static let m3HeadlineSmall = Font.system(size: 24, weight: .bold, design: .rounded)
+    static let m3TitleLarge = Font.system(size: 22, weight: .bold, design: .rounded)
     static let m3TitleMedium = Font.system(size: 17, weight: .semibold, design: .rounded)
     static let m3TitleSmall = Font.system(size: 15, weight: .semibold, design: .rounded)
     static let m3BodyLarge = Font.system(size: 17, weight: .regular)
@@ -174,25 +174,28 @@ struct CookieShape: Shape {
     }
 }
 
-/// Icon on a tonal rounded square (or cookie).
+/// Icon on a tonal rounded square, or on an M3 Expressive shape.
 struct IconBadge: View {
     let icon: String
     let tones: Tones
     var size: CGFloat = 44
     var cookie = false
     var filled = false
+    var shape: M3ShapeKind? = nil
 
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: size * 0.42, weight: .semibold))
-            .foregroundStyle(filled ? tones.onAccent : tones.onContainer)
-            .frame(width: size, height: size)
-            .background {
-                if cookie {
-                    CookieShape().fill(filled ? tones.accent : tones.container)
-                } else {
-                    RoundedRectangle(cornerRadius: size * 0.34, style: .continuous).fill(filled ? tones.accent : tones.container)
-                }
+        let kind = shape ?? (cookie ? .cookie9 : nil)
+        ZStack {
+            if let kind {
+                M3Shape(kind).fill(filled ? tones.accent : tones.container)
+            } else {
+                RoundedRectangle(cornerRadius: size * 0.34, style: .continuous).fill(filled ? tones.accent : tones.container)
             }
+            Image(systemName: icon)
+                .font(.system(size: size * 0.42, weight: .bold))
+                .foregroundStyle(filled ? tones.onAccent : tones.onContainer)
+        }
+        .frame(width: size, height: size)
+        .animation(.m3Spatial, value: kind)
     }
 }

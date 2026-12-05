@@ -98,7 +98,7 @@ struct TasksView: View {
                 }
             }
             .padding(16)
-            .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 34, small: 14))
         } else {
             Text("Queste attività vengono copiate in ogni nuovo viaggio, con il loro promemoria (es. «24 h prima» della partenza).")
                 .font(.m3BodyMedium).foregroundStyle(m3.onSurfaceVariant)
@@ -126,12 +126,10 @@ struct TasksView: View {
                 if quickTitle.trimmingCharacters(in: .whitespaces).isEmpty { creating = true } else { addQuick() }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(m3.tertiaryTones.onAccent)
-                    .frame(width: 52, height: 52)
-                    .background(m3.tertiary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .font(.system(size: 24, weight: .heavy))
+                    .frame(width: 56, height: 56)
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(ShapeShiftButtonStyle(restingRadius: 18, pressedRadius: 28, fill: m3.tertiary, foreground: m3.tertiaryTones.onAccent))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -351,8 +349,8 @@ struct TripTasksCard: View {
             Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(m3.outline)
         }
         .padding(14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 30, small: 12, flip: true))
+        .contentShape(ExpressiveCardShape(big: 30, small: 12, flip: true))
     }
 
     private func subtitle(_ open: [DepartureTask]) -> String {

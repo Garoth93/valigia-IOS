@@ -12,7 +12,7 @@ struct M3Card<Content: View>: View {
     var corner: CGFloat
     let content: Content
 
-    init(color: Color? = nil, padding: CGFloat = 16, corner: CGFloat = 28, @ViewBuilder content: () -> Content) {
+    init(color: Color? = nil, padding: CGFloat = 18, corner: CGFloat = 32, @ViewBuilder content: () -> Content) {
         self.color = color
         self.padding = padding
         self.corner = corner
@@ -38,9 +38,12 @@ struct SectionTitle: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 8) {
+            M3Shape(.cookie4, rotation: 45)
+                .fill(m3.primary)
+                .frame(width: 12, height: 12)
             Text(title)
-                .font(.m3TitleMedium)
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
                 .foregroundStyle(m3.onSurface)
             Spacer()
             if let trailing {
@@ -50,18 +53,18 @@ struct SectionTitle: View {
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, 8)
+        .padding(.top, 14)
     }
 }
 
 // MARK: - Buttons
 
-/// Pressed-state scale used by tappable cards.
+/// Pressed-state squash used by tappable cards (M3 Expressive spring).
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+            .scaleEffect(x: configuration.isPressed ? 0.97 : 1, y: configuration.isPressed ? 0.95 : 1)
+            .animation(.m3FastSpatial, value: configuration.isPressed)
     }
 }
 
@@ -78,16 +81,18 @@ struct PillButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 20, weight: .heavy))
                 Text(title)
-                    .font(.m3TitleMedium)
+                    .font(.m3TitleMediumEmph)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(filled ? tones.onAccent : tones.onContainer)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(filled ? tones.accent : tones.container, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(ShapeShiftButtonStyle(pressedRadius: height * 0.28,
+                                           fill: filled ? tones.accent : tones.container,
+                                           foreground: filled ? tones.onAccent : tones.onContainer))
     }
 }
 
@@ -110,13 +115,16 @@ struct Chip: View {
                 Text(title).font(.m3LabelLarge)
             }
             .padding(.horizontal, 14)
-            .frame(height: 34)
+            .frame(height: 36)
             .foregroundStyle(selected ? m3.onSecondaryContainer : m3.onSurfaceVariant)
-            .background(selected ? m3.secondaryContainer : Color.clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? Color.clear : m3.outlineVariant, lineWidth: 1))
-            .contentShape(Capsule())
+            .background(selected ? m3.secondaryContainer : Color.clear,
+                        in: RoundedRectangle(cornerRadius: selected ? 11 : 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: selected ? 11 : 18, style: .continuous)
+                .strokeBorder(selected ? Color.clear : m3.outlineVariant, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .animation(.m3FastSpatial, value: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SquashStyle())
     }
 }
 
@@ -135,14 +143,14 @@ struct ToastView: View {
             }
         }()
         HStack(spacing: 10) {
-            Image(systemName: toast.icon)
-                .font(.system(size: 15, weight: .bold))
+            ShapeBadge(icon: toast.icon, tones: tones, shape: .sunny, size: 30, filled: true)
             Text(toast.message)
-                .font(.m3LabelLarge)
+                .font(.m3LabelLargeEmph)
         }
         .foregroundStyle(tones.onContainer)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(.leading, 8)
+        .padding(.trailing, 18)
+        .padding(.vertical, 8)
         .background(tones.container, in: Capsule())
         .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
     }
@@ -152,57 +160,85 @@ struct ToastView: View {
 
 struct EmptyStateView: View {
     @Environment(\.m3) private var m3
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let icon: String
     let title: String
     let message: String
+    private static let shapes: [M3ShapeKind] = [.cookie9, .clover4, .sunny, .flower, .gem, .puffy]
 
     var body: some View {
-        VStack(spacing: 14) {
-            IconBadge(icon: icon, tones: m3.primaryTones, size: 88, cookie: true)
+        VStack(spacing: 16) {
+            TimelineView(.periodic(from: .now, by: 2.4)) { ctx in
+                let step = reduceMotion ? 0 : Int(ctx.date.timeIntervalSinceReferenceDate / 2.4)
+                ZStack {
+                    M3Shape(Self.shapes[(step + 2) % Self.shapes.count], rotation: Double(step) * -20)
+                        .fill(m3.tertiaryContainer)
+                        .frame(width: 70, height: 70)
+                        .offset(x: 58, y: -38)
+                    M3Shape(Self.shapes[step % Self.shapes.count], rotation: Double(step) * 30)
+                        .fill(m3.primaryContainer)
+                        .frame(width: 128, height: 128)
+                    Image(systemName: icon)
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundStyle(m3.onPrimaryContainer)
+                }
+                .animation(.m3SlowSpatial, value: step)
+            }
+            .frame(height: 150)
+            .accessibilityHidden(true)
             Text(title)
-                .font(.m3TitleLarge)
+                .font(.m3HeadlineSmallEmph)
                 .foregroundStyle(m3.onSurface)
+                .multilineTextAlignment(.center)
             Text(message)
-                .font(.m3BodyMedium)
+                .font(.m3BodyLarge)
                 .foregroundStyle(m3.onSurfaceVariant)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 36)
         .padding(.horizontal, 24)
     }
 }
 
 // MARK: - Pieces
 
-/// Big number + label tile.
+/// Big number + label tile, with a decorative M3 shape.
 struct StatTile: View {
     @Environment(\.m3) private var m3
     let value: String
     let label: String
     var icon: String?
     var tones: Tones?
+    var shape: M3ShapeKind = .cookie9
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             if let icon {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(tones?.accent ?? m3.primary)
+                ShapeBadge(icon: icon, tones: tones ?? m3.primaryTones, shape: shape, size: 38, filled: true)
+                    .padding(.bottom, 4)
             }
             Text(value)
-                .font(.m3TitleLarge)
+                .font(.m3HeadlineLargeEmph)
                 .foregroundStyle(tones?.onContainer ?? m3.onSurface)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
             Text(label)
-                .font(.m3LabelMedium)
-                .foregroundStyle(m3.onSurfaceVariant)
+                .font(.m3LabelLarge)
+                .foregroundStyle(tones?.onContainer.opacity(0.75) ?? m3.onSurfaceVariant)
                 .lineLimit(2)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tones?.container ?? m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(alignment: .bottomTrailing) {
+            M3Shape(shape, rotation: 18)
+                .fill((tones?.accent ?? m3.primary).opacity(0.12))
+                .frame(width: 96, height: 96)
+                .offset(x: 26, y: 26)
+        }
+        .background(tones?.container ?? m3.surfaceContainer)
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
     }
 }
 
@@ -215,7 +251,7 @@ struct TagLabel: View {
     var body: some View {
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
-            Text(text).font(.m3LabelSmall)
+            Text(text).font(.m3LabelMedium)
         }
         .foregroundStyle(tones.onContainer)
         .padding(.horizontal, 8)

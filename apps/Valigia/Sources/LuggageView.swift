@@ -161,7 +161,7 @@ struct LuggageView: View {
                 if isChecking && !large {
                     LuggageVisualView(state: state, tripID: trip?.id, size: 84)
                 } else if !isChecking {
-                    IconBadge(icon: luggage.kind.symbol, tones: m3.tones(luggage.colorHex), size: 72, cookie: true)
+                    IconBadge(icon: luggage.kind.symbol, tones: m3.tones(luggage.colorHex), size: 80, shape: luggage.kind.shape)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text([luggage.kind.label, VolumeFormat.dimensions(luggage.dimensions)].compactMap { $0 }.joined(separator: " · "))
@@ -186,14 +186,14 @@ struct LuggageView: View {
             .onTapGesture { showLuggageEditor = true }
             }
             .padding(large ? 10 : 16)
-            .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 38, small: 14))
         } else if case .always = ref {
             Text("Queste voci vengono copiate in ogni nuovo viaggio (nel primo contenitore), se non ci sono già.")
                 .font(.m3BodyMedium)
                 .foregroundStyle(m3.onSurfaceVariant)
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 32, small: 12))
         }
     }
 
@@ -272,12 +272,10 @@ struct LuggageView: View {
                 }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(m3.onPrimary)
-                    .frame(width: 52, height: 52)
-                    .background(m3.primary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .font(.system(size: 24, weight: .heavy))
+                    .frame(width: 56, height: 56)
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(ShapeShiftButtonStyle(restingRadius: 18, pressedRadius: 28, fill: m3.primary, foreground: m3.onPrimary))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

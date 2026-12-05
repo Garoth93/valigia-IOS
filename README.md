@@ -1,7 +1,8 @@
 # Valigia — prepara zaino, valigie e borse (iOS)
 
-App iOS nativa (Swift + SwiftUI, grafica Material 3 Expressive, colori
-dinamici, tema chiaro/scuro) per preparare zaini, valigie, trolley e borse con
+App iOS nativa (Swift + SwiftUI, grafica Material 3 Expressive spinta: forme
+che si trasformano, molle, tipografia enfatizzata; colori dinamici, tema
+chiaro/scuro) per preparare zaini, valigie, trolley e borse con
 liste a più livelli, pesi, template e giri di controllo. Tutto resta sul
 telefono: nessun server, nessun account.
 

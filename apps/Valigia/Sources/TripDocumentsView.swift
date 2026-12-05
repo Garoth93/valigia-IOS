@@ -89,7 +89,7 @@ struct TripDocumentsCard: View {
     var body: some View {
         let docs = trip.documents
         HStack(spacing: 14) {
-            IconBadge(icon: "doc.text.fill", tones: m3.tertiaryTones, size: 48, cookie: true)
+            IconBadge(icon: "doc.text.fill", tones: m3.tertiaryTones, size: 50, shape: .gem)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Documenti").font(.m3TitleMedium).foregroundStyle(m3.onSurface)
                 Text(docs.isEmpty ? "Biglietti, prenotazioni e allegati delle voci" : "\(ItalianFormat.plural(docs.count, "documento", "documenti")) · \(ByteFormat.string(trip.attachmentsByteSize))")
@@ -107,7 +107,7 @@ struct TripDocumentsCard: View {
                 .foregroundStyle(m3.outline)
         }
         .padding(14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 30, small: 12))
+        .contentShape(ExpressiveCardShape(big: 30, small: 12))
     }
 }

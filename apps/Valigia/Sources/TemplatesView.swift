@@ -10,9 +10,12 @@ struct TemplatesView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
+                ExpressiveHero(overline: "Pronti da copiare", title: "Template",
+                               subtitle: ItalianFormat.plural(model.data.templates.count, "contenitore", "contenitori"), seedShape: .gem)
+                    .padding(.bottom, 4)
                 NavigationLink(value: ListRef.always) {
                     HStack(spacing: 14) {
-                        IconBadge(icon: "pin.fill", tones: m3.tertiaryTones, size: 52, cookie: true)
+                        IconBadge(icon: "pin.fill", tones: m3.tertiaryTones, size: 56, filled: true, shape: .clover4)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Sempre presenti").font(.m3TitleMedium).foregroundStyle(m3.onSurface)
                             Text(model.data.alwaysItems.isEmpty ? "Voci copiate in ogni nuovo viaggio" : model.data.alwaysItems.map(\.name).joined(separator: ", "))
@@ -23,7 +26,7 @@ struct TemplatesView: View {
                             .font(.m3TitleMedium).foregroundStyle(m3.onTertiaryContainer)
                     }
                     .padding(16)
-                    .background(m3.tertiaryContainer.opacity(0.55), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .background(m3.tertiaryContainer.opacity(0.55), in: ExpressiveCardShape(big: 36, small: 14))
                 }
                 .buttonStyle(PressableStyle())
 
@@ -31,7 +34,7 @@ struct TemplatesView: View {
                     TasksView(ref: .always)
                 } label: {
                     HStack(spacing: 14) {
-                        IconBadge(icon: "checklist", tones: m3.tertiaryTones, size: 52, cookie: true)
+                        IconBadge(icon: "checklist", tones: m3.tertiaryTones, size: 56, shape: .sunny)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Sempre da fare").font(.m3TitleMedium).foregroundStyle(m3.onSurface)
                             Text(model.data.alwaysTasks.isEmpty ? "Attività copiate in ogni nuovo viaggio" : model.data.alwaysTasks.map(\.title).joined(separator: ", "))
@@ -42,7 +45,7 @@ struct TemplatesView: View {
                             .font(.m3TitleMedium).foregroundStyle(m3.onTertiaryContainer)
                     }
                     .padding(16)
-                    .background(m3.tertiaryContainer.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .background(m3.tertiaryContainer.opacity(0.35), in: ExpressiveCardShape(big: 36, small: 14, flip: true))
                 }
                 .buttonStyle(PressableStyle())
 
@@ -79,6 +82,7 @@ struct TemplatesView: View {
         }
         .background(m3.surface)
         .navigationTitle("Template")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ListRef.self) { ref in LuggageView(ref: ref) }
         .overlay(alignment: .bottomTrailing) {
             ExtendedFAB(title: "Template", icon: "plus") { showNew = true }
@@ -107,7 +111,7 @@ private struct TemplateTile: View {
         let tones = m3.tones(bag.colorHex)
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                IconBadge(icon: bag.kind.symbol, tones: tones, size: 46, cookie: true, filled: true)
+                IconBadge(icon: bag.kind.symbol, tones: tones, size: 56, filled: true, shape: bag.kind.shape)
                 Spacer()
                 if template.usageCount > 0 {
                     Text("\(template.usageCount)×")
@@ -132,6 +136,13 @@ private struct TemplateTile: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tones.container.opacity(0.7), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(alignment: .bottomTrailing) {
+            M3Shape(M3ShapeKind.forKey(template.id.uuidString), rotation: 20)
+                .fill(tones.accent.opacity(0.14))
+                .frame(width: 120, height: 120)
+                .offset(x: 40, y: 40)
+        }
+        .background(tones.container.opacity(0.75))
+        .clipShape(ExpressiveCardShape(big: 34, small: 12, flip: template.id.uuidString.utf8.first.map { $0 % 2 == 0 } ?? false))
     }
 }
