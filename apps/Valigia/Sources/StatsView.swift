@@ -10,6 +10,8 @@ struct StatsView: View {
         let s = PackingStats(data: model.data, now: Date())
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                ExpressiveHero(overline: "I tuoi numeri", title: "Statistiche",
+                               subtitle: ItalianFormat.plural(s.tripsTotal, "viaggio", "viaggi"), seedShape: .flower)
                 NavigationLink {
                     TravelGlobeView()
                 } label: {
@@ -18,10 +20,10 @@ struct StatsView: View {
                 .buttonStyle(PressableStyle())
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    StatTile(value: "\(s.tripsDone)", label: s.tripsDone == 1 ? "viaggio fatto" : "viaggi fatti", icon: "airplane", tones: m3.primaryTones)
-                    StatTile(value: "\(s.daysAway)", label: s.daysAway == 1 ? "giorno in viaggio" : "giorni in viaggio", icon: "calendar", tones: m3.tertiaryTones)
-                    StatTile(value: "\(s.itemsPacked)", label: "voci spuntate", icon: "checkmark.circle", tones: m3.successTones)
-                    StatTile(value: "\(s.roundsCompleted)", label: "giri chiusi", icon: "flag.checkered", tones: m3.neutral)
+                    StatTile(value: "\(s.tripsDone)", label: s.tripsDone == 1 ? "viaggio fatto" : "viaggi fatti", icon: "airplane", tones: m3.primaryTones, shape: .sunny)
+                    StatTile(value: "\(s.daysAway)", label: s.daysAway == 1 ? "giorno in viaggio" : "giorni in viaggio", icon: "calendar", tones: m3.tertiaryTones, shape: .clover4)
+                    StatTile(value: "\(s.itemsPacked)", label: "voci spuntate", icon: "checkmark", tones: m3.successTones, shape: .cookie9)
+                    StatTile(value: "\(s.roundsCompleted)", label: "giri chiusi", icon: "flag.checkered", tones: m3.neutral, shape: .gem)
                 }
 
                 SectionTitle("Dimenticate più spesso")
@@ -113,6 +115,7 @@ struct StatsView: View {
         }
         .background(m3.surface)
         .navigationTitle("Statistiche")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func detail(_ f: PackingStats.Forgotten) -> String {

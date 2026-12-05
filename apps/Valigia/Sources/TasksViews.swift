@@ -98,7 +98,7 @@ struct TasksView: View {
                 }
             }
             .padding(16)
-            .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 34, small: 14))
         } else {
             Text("Queste attività vengono copiate in ogni nuovo viaggio, con il loro promemoria (es. «24 h prima» della partenza).")
                 .font(.m3BodyMedium).foregroundStyle(m3.onSurfaceVariant)
@@ -351,8 +351,8 @@ struct TripTasksCard: View {
             Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(m3.outline)
         }
         .padding(14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 30, small: 12, flip: true))
+        .contentShape(ExpressiveCardShape(big: 30, small: 12, flip: true))
     }
 
     private func subtitle(_ open: [DepartureTask]) -> String {

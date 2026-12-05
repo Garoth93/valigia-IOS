@@ -54,49 +54,63 @@ struct TripDetailView: View {
 
                 roundsBar(trip)
 
-                // Round progress
-                M3Card(color: m3.surfaceContainer, padding: 18, corner: 30) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(p.percent)%")
-                                .font(.m3DisplaySmall)
+                // Round progress: a shape that fills up (morphs) with the bags.
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .center, spacing: 16) {
+                        ZStack {
+                            M3Shape(.forProgress(p.fraction), rotation: p.fraction * 120)
+                                .fill(p.isComplete ? m3.primary : m3.primaryContainer)
+                            VStack(spacing: -6) {
+                                if p.isComplete {
+                                    Image(systemName: round?.direction == .unpack ? "house.fill" : "checkmark")
+                                        .font(.system(size: 40, weight: .heavy))
+                                } else {
+                                    Text("\(p.percent)")
+                                        .font(.m3DisplayMedium)
+                                        .monospacedDigit()
+                                        .contentTransition(.numericText())
+                                    Text("%").font(.m3TitleMediumEmph)
+                                }
+                            }
+                            .foregroundStyle(p.isComplete ? m3.onPrimary : m3.onPrimaryContainer)
+                        }
+                        .frame(width: 132, height: 132)
+                        .animation(.m3SlowSpatial, value: p.fraction)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(round?.direction == .unpack ? "RIPORTATE A CASA" : "PREPARATE")
+                                .font(.m3LabelLargeEmph).tracking(1)
+                                .foregroundStyle(m3.primary)
+                            Text("\(p.packed) di \(p.total)")
+                                .font(.m3HeadlineLargeEmph)
                                 .monospacedDigit()
                                 .foregroundStyle(m3.onSurface)
                                 .contentTransition(.numericText())
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(round?.direction == .unpack ? "riportate a casa" : "preparate")
-                                    .font(.m3LabelLarge).foregroundStyle(m3.onSurfaceVariant)
-                                Text("\(p.packed) di \(ItalianFormat.items(p.total))")
-                                    .font(.m3BodySmall).foregroundStyle(m3.onSurfaceVariant)
-                            }
-                            Spacer()
                             if round?.isCompleted == true {
                                 TagLabel(text: "Giro chiuso", icon: "checkmark.seal.fill", tones: m3.successTones)
                             }
-                        }
-                        WavyProgressBar(fraction: p.fraction, color: m3.primary, track: m3.surfaceContainerHighest, height: 12)
-                        if p.notFound + p.leftBehind > 0 {
-                            HStack(spacing: 8) {
-                                if p.notFound > 0 {
-                                    TagLabel(text: "\(p.notFound) non trovate", icon: "questionmark", tones: m3.warningTones)
-                                }
-                                if p.leftBehind > 0 {
-                                    TagLabel(text: "\(p.leftBehind) lasciate", icon: "house.fill", tones: m3.tertiaryTones)
-                                }
+                            if p.notFound > 0 {
+                                TagLabel(text: "\(p.notFound) non trovate", icon: "questionmark", tones: m3.warningTones)
+                            }
+                            if p.leftBehind > 0 {
+                                TagLabel(text: "\(p.leftBehind) lasciate", icon: "house.fill", tones: m3.tertiaryTones)
                             }
                         }
-                        HStack(spacing: 10) {
-                            PillButton(title: "Controllo rapido", icon: "checklist", tones: m3.primaryTones, height: 52) {
-                                showQuickCheck = true
-                            }
-                            .disabled(p.total == 0)
-                            PillButton(title: "Fine giro", icon: "flag.checkered", tones: m3.primaryTones, filled: false, height: 52) {
-                                showSummary = true
-                            }
-                            .frame(maxWidth: 150)
+                        Spacer(minLength: 0)
+                    }
+                    WavyProgressBar(fraction: p.fraction, color: m3.primary, track: m3.surfaceContainerHighest, height: 14)
+                    HStack(spacing: 10) {
+                        PillButton(title: "Controllo rapido", icon: "checklist", tones: m3.primaryTones, height: 58) {
+                            showQuickCheck = true
                         }
+                        .disabled(p.total == 0)
+                        PillButton(title: "Fine giro", icon: "flag.checkered", tones: m3.tertiaryTones, filled: false, height: 58) {
+                            showSummary = true
+                        }
+                        .frame(maxWidth: 150)
                     }
                 }
+                .padding(20)
+                .background(m3.surfaceContainer, in: ExpressiveCardShape(big: 40, small: 16))
 
                 NavigationLink {
                     TasksView(ref: .trip(trip.id))
@@ -208,52 +222,60 @@ struct TripDetailView: View {
 
     // MARK: Rounds bar
 
+    /// Rounds as an M3 Expressive connected button group: inner corners small,
+    /// the selected round becomes a full filled pill.
     private func roundsBar(_ trip: Trip) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(trip.rounds) { r in
-                    let selected = r.id == trip.activeRound?.id
-                    let rp = trip.progress(round: r.id)
-                    Button {
-                        Haptics.selection()
-                        model.updateTrip(trip.id) { $0.activeRoundID = r.id }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: r.isCompleted ? "checkmark.seal.fill" : r.kind.symbol)
-                                .font(.system(size: 13, weight: .bold))
-                            Text(r.name).font(.m3LabelLarge)
-                            if rp.total > 0 {
-                                Text("\(rp.packed)/\(rp.total)")
-                                    .font(.m3LabelSmall)
-                                    .monospacedDigit()
-                                    .opacity(0.8)
+                HStack(spacing: 3) {
+                    ForEach(Array(trip.rounds.enumerated()), id: \.element.id) { index, r in
+                        let selected = r.id == trip.activeRound?.id
+                        let rp = trip.progress(round: r.id)
+                        let first = index == 0, last = index == trip.rounds.count - 1
+                        let shape = UnevenRoundedRectangle(
+                            topLeadingRadius: selected || first ? 24 : 8,
+                            bottomLeadingRadius: selected || first ? 24 : 8,
+                            bottomTrailingRadius: selected || last ? 24 : 8,
+                            topTrailingRadius: selected || last ? 24 : 8,
+                            style: .continuous)
+                        Button {
+                            Haptics.selection()
+                            model.updateTrip(trip.id) { $0.activeRoundID = r.id }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: r.isCompleted ? "checkmark.seal.fill" : r.kind.symbol)
+                                    .font(.system(size: 14, weight: .heavy))
+                                Text(r.name).font(selected ? .m3LabelLargeEmph : .m3LabelLarge)
+                                if rp.total > 0 {
+                                    Text("\(rp.packed)/\(rp.total)")
+                                        .font(.m3LabelSmall)
+                                        .monospacedDigit()
+                                        .opacity(0.8)
+                                }
                             }
+                            .padding(.horizontal, selected ? 18 : 14)
+                            .frame(height: 48)
+                            .foregroundStyle(selected ? m3.onPrimary : m3.onSecondaryContainer)
+                            .background(selected ? m3.primary : m3.secondaryContainer, in: shape)
                         }
-                        .padding(.horizontal, 14)
-                        .frame(height: 40)
-                        .foregroundStyle(selected ? m3.onSecondaryContainer : m3.onSurfaceVariant)
-                        .background(selected ? m3.secondaryContainer : Color.clear, in: RoundedRectangle(cornerRadius: selected ? 12 : 20, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: selected ? 12 : 20, style: .continuous).strokeBorder(selected ? Color.clear : m3.outlineVariant))
-                        .animation(.snappy, value: selected)
+                        .buttonStyle(SquashStyle())
+                        .contextMenu { roundMenu(trip, r) }
                     }
-                    .buttonStyle(.plain)
-                    .contextMenu { roundMenu(trip, r) }
                 }
+                .animation(.m3FastSpatial, value: trip.activeRoundID)
                 Button { showNewRound = true } label: {
-                    Label("Giro", systemImage: "plus")
-                        .font(.m3LabelLarge)
-                        .padding(.horizontal, 14)
-                        .frame(height: 40)
-                        .foregroundStyle(m3.primary)
-                        .overlay(Capsule().strokeBorder(m3.outlineVariant))
+                    Image(systemName: "plus").font(.system(size: 18, weight: .heavy))
+                        .frame(width: 48, height: 48)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ShapeShiftButtonStyle(restingRadius: 24, pressedRadius: 12, fill: m3.tertiaryContainer, foreground: m3.onTertiaryContainer))
+                .accessibilityLabel("Nuovo giro")
                 if let r = trip.activeRound {
                     Menu { roundMenu(trip, r) } label: {
                         Image(systemName: "ellipsis")
-                            .frame(width: 40, height: 40)
+                            .font(.system(size: 16, weight: .heavy))
+                            .frame(width: 48, height: 48)
                             .foregroundStyle(m3.onSurfaceVariant)
-                            .overlay(Circle().strokeBorder(m3.outlineVariant))
+                            .background(m3.surfaceContainerHigh, in: M3Shape(.cookie9))
                     }
                 }
             }
@@ -315,7 +337,7 @@ struct LuggageCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Text(luggage.name)
-                        .font(.m3TitleMedium)
+                        .font(.m3TitleLargeEmph)
                         .foregroundStyle(m3.onSurface)
                         .lineLimit(1)
                     Spacer()
@@ -342,12 +364,16 @@ struct LuggageCard: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(m3.outline)
         }
-        .padding(14)
-        .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(alignment: .leading) {
-            Capsule().fill(tones.accent).frame(width: 5, height: 36).padding(.leading, 3)
+        .padding(16)
+        .background(alignment: .topTrailing) {
+            M3Shape(luggage.kind.shape, rotation: 25)
+                .fill(tones.container.opacity(0.55))
+                .frame(width: 110, height: 110)
+                .offset(x: 40, y: -46)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(m3.surfaceContainerLow)
+        .clipShape(ExpressiveCardShape(big: 34, small: 14))
+        .contentShape(ExpressiveCardShape(big: 34, small: 14))
     }
 }
 

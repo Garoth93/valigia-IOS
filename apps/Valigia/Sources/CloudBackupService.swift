@@ -238,7 +238,7 @@ struct CloudRestoreView: View {
                 if firstLaunch {
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
-                            IconBadge(icon: "icloud.and.arrow.down.fill", tones: m3.primaryTones, size: 64, cookie: true)
+                            IconBadge(icon: "icloud.and.arrow.down.fill", tones: m3.primaryTones, size: 72, shape: .puffy)
                             Text("Bentornato!").font(.m3HeadlineSmall).foregroundStyle(m3.onSurface)
                             Text("In iCloud Drive c'è un backup di Valigia. Vuoi ripristinare viaggi e template?")
                                 .font(.m3BodyMedium).foregroundStyle(m3.onSurfaceVariant)
@@ -263,7 +263,7 @@ struct CloudRestoreView: View {
                                 Text(title(entry)).foregroundStyle(m3.onSurface)
                                 Spacer()
                                 if choice == entry {
-                                    if loading { ProgressView() } else { Image(systemName: "checkmark").foregroundStyle(m3.primary) }
+                                    if loading { ExpressiveLoader(size: 22) } else { Image(systemName: "checkmark").foregroundStyle(m3.primary) }
                                 }
                             }
                         }

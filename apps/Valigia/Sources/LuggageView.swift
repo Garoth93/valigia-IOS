@@ -161,7 +161,7 @@ struct LuggageView: View {
                 if isChecking && !large {
                     LuggageVisualView(state: state, tripID: trip?.id, size: 84)
                 } else if !isChecking {
-                    IconBadge(icon: luggage.kind.symbol, tones: m3.tones(luggage.colorHex), size: 72, cookie: true)
+                    IconBadge(icon: luggage.kind.symbol, tones: m3.tones(luggage.colorHex), size: 80, shape: luggage.kind.shape)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text([luggage.kind.label, VolumeFormat.dimensions(luggage.dimensions)].compactMap { $0 }.joined(separator: " · "))
@@ -186,14 +186,14 @@ struct LuggageView: View {
             .onTapGesture { showLuggageEditor = true }
             }
             .padding(large ? 10 : 16)
-            .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 38, small: 14))
         } else if case .always = ref {
             Text("Queste voci vengono copiate in ogni nuovo viaggio (nel primo contenitore), se non ci sono già.")
                 .font(.m3BodyMedium)
                 .foregroundStyle(m3.onSurfaceVariant)
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(m3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .background(m3.surfaceContainerLow, in: ExpressiveCardShape(big: 32, small: 12))
         }
     }
 

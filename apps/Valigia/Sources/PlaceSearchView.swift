@@ -97,7 +97,7 @@ struct PlaceSearchView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-                if resolving { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+                if resolving { ToolbarItem(placement: .topBarTrailing) { ExpressiveLoader(size: 24) } }
             }
         }
     }

@@ -165,8 +165,10 @@ private struct QuickRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 76)
-            .background(packed ? m3.surfaceContainerLow : m3.surfaceContainer, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(packed ? m3.primaryContainer.opacity(0.45) : m3.surfaceContainer,
+                        in: RoundedRectangle(cornerRadius: packed ? 38 : 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .animation(.m3FastSpatial, value: packed)
         }
         .buttonStyle(PressableStyle())
     }
